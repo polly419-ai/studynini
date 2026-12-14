@@ -3233,7 +3233,7 @@
           const subObj = latest ? state.subjects.find(s => s.id === latest.subjectId) : null;
           const activeSubId = document.getElementById('timer-subject-select').value;
           const activeSub = state.subjects.find(s => s.id === activeSubId);
-          await sbClient.from('study_nini_profiles').upsert({
+          const fullPayload = {
             user_id: sbUser.id,
             username: uname,
             friend_code: myFriendCode,
@@ -3253,7 +3253,21 @@
             is_focusing: !!timerRunning,
             focus_subject: activeSub ? activeSub.name : '',
             updated_at: new Date().toISOString()
-          }, { onConflict: 'user_id' });
+          };
+          const { error: upErr } = await sbClient.from('study_nini_profiles').upsert(fullPayload, { onConflict: 'user_id' });
+          if (upErr) {
+            await sbClient.from('study_nini_profiles').upsert({
+              user_id: sbUser.id,
+              username: uname,
+              friend_code: myFriendCode,
+              today_mins: st.todayMins,
+              total_hours: Number(st.totalHours),
+              streak: st.streak,
+              last_subject: subObj ? subObj.name : '',
+              last_checkin_date: latest ? latest.date : '',
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'user_id' });
+          }
         } catch {}
       }
 
@@ -3726,7 +3740,8 @@
           }
           lucide.createIcons();
         } catch (err) {
-          document.getElementById('friends-board-list').innerHTML = '<p class="text-xs text-rose-400 py-3 text-center">請先在 Supabase SQL Editor 執行好友資料表指令</p>';
+          const detail = err && err.message ? `<br><span class="text-[10px] opacity-80">${escapeHtml(err.message)}</span>` : '';
+          document.getElementById('friends-board-list').innerHTML = `<p class="text-xs text-rose-400 py-3 text-center">請先在 Supabase SQL Editor 執行好友資料表指令${detail}</p>`;
         }
       }
 
