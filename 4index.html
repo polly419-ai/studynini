@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" id="meta-theme-color" content="#0d0d11" />
+  <meta name="apple-mobile-web-app-title" content="Study Nini" />
+  <title>Study Nini</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --bg-page: #0d0d11;
+      --bg-card: #16161d;
+      --bg-soft: #20202a;
+      --text-main: #ffffff;
+      --text-muted: #b4b4c0;
+      --border-color: rgba(255,255,255,0.16);
+      --accent: #ffd100;
+      --accent-2: #e52521;
+      --accent-3: #0066ff;
+      --accent-text: #0d0d11;
+      --badge-bg: rgba(0,102,255,0.22);
+      --cal-0: #20202a;
+      --cal-1: #0066ff;
+      --cal-2: #e52521;
+      --cal-3: #ffd100;
+      --cal-text-hi: #0d0d11;
+      --header-bg: rgba(13,13,17,0.92);
+    }
+
+    * { -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+      overscroll-behavior-y: contain;
+    }
+
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+
+    .theme-card { background-color: var(--bg-card); border: 1px solid var(--border-color); }
+    .theme-soft { background-color: var(--bg-soft); border: 1px solid var(--border-color); }
+    .theme-header { background-color: var(--bg-page); border-bottom: 1px solid var(--border-color); }
+    .theme-muted { color: var(--text-muted); }
+    .theme-accent-btn { background-color: var(--accent); color: var(--accent-text); }
+    .theme-accent-text { color: var(--accent); }
+    .theme-badge { background-color: var(--badge-bg); color: var(--accent); border: 1px solid var(--border-color); }
+    .theme-input { background-color: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border-color); font-size: 16px; }
+    .theme-input-sm { background-color: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border-color); }
+    .theme-input:focus, .theme-input-sm:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .made-stripes { height: 4px; background: var(--stripe-bg, var(--accent)); }
+    .zone-card { border-top-width: 3px; }
+
+    @keyframes subtlePulse {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.03); opacity: 0.75; }
+    }
+    .focus-ring-glow { animation: subtlePulse 4s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div class="max-w-[430px] mx-auto min-h-screen flex flex-col relative">
+
+    <!-- Toast -->
+    <div id="toast-container" class="fixed top-14 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[90%] max-w-[380px]"></div>
+
+    <!-- Sticky Header (Dynamic Island Safe) -->
+    <header class="relative z-30 theme-header safe-top">
+      <div class="made-stripes w-full"></div>
+      <div class="px-4 h-14 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="w-8 h-8 rounded-xl theme-accent-btn flex items-center justify-center shrink-0">
+            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight leading-none whitespace-nowrap">Study Nini</h1>
+            <p id="header-date" class="text-[11px] theme-muted mt-0.5 tabular-nums"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="open-auth-btn" type="button" class="px-2.5 py-2 rounded-xl text-xs font-bold theme-soft inline-flex items-center gap-1 cursor-pointer">
+            <i data-lucide="user" class="w-3.5 h-3.5 theme-accent-text"></i>
+            <span id="header-user-label" class="max-w-[56px] truncate" data-i18n="btn_login">登入</span>
+          </button>
+          <button id="open-summary-btn" type="button" class="px-2.5 py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer" data-i18n="btn_summary">總結</button>
+          <button id="open-checkin-btn" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer whitespace-nowrap">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span data-i18n="btn_checkin">打卡</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tab Panels (5 Tabs, Home in the Center!) -->
+    <main class="flex-1 px-3.5 py-4 space-y-4">
+
+      <!-- TAB 1: TO-DO -->
+      <div id="tab-todo" class="tab-panel hidden space-y-4">
+        <section data-zone="2" class="theme-card zone-card rounded-2xl p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="list-todo" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_todo">To-Do 清單</h2>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-todomod="daily" class="todo-mod-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold theme-accent-btn cursor-pointer" data-i18n="mod_daily">每日</button>
+              <button type="button" data-todomod="weekly" class="todo-mod-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium theme-soft cursor-pointer" data-i18n="mod_weekly">每週</button>
+              <button type="button" data-todomod="monthly" class="todo-mod-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium theme-soft cursor-pointer" data-i18n="mod_monthly">每月</button>
+            </div>
+          </div>
+
+          <!-- Todo Subject/Category Bar -->
+          <div class="p-2.5 rounded-xl theme-soft space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold theme-muted" data-i18n="lbl_todo_cat">科目分類</span>
+              <button id="toggle-add-todocat-btn" type="button" class="text-[11px] font-bold theme-accent-text cursor-pointer" data-i18n="btn_add_todocat">+ 新增科目</button>
+            </div>
+            <form id="add-todocat-form" class="hidden flex gap-2">
+              <input id="new-todocat-input" type="text" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-sm theme-input" data-i18n-placeholder="ph_todocat" placeholder="科目名稱..." />
+              <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_add">新增</button>
+            </form>
+            <div id="todo-cat-pills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Daily To-Do -->
+          <div id="todo-panel-daily" class="space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <button id="daily-strip-prev" type="button" class="px-2.5 py-1 rounded-lg theme-soft cursor-pointer">‹</button>
+              <button id="todo-today-btn" type="button" class="px-3 py-1 rounded-lg theme-badge font-bold cursor-pointer" data-i18n="btn_today">今天</button>
+              <button id="daily-strip-next" type="button" class="px-2.5 py-1 rounded-lg theme-soft cursor-pointer">›</button>
+            </div>
+            <div id="daily-7day-strip" class="grid grid-cols-7 gap-1"></div>
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2">
+                <input id="todo-date-picker" type="date" class="px-2 py-1 rounded-lg text-xs font-bold theme-input-sm tabular-nums" />
+                <span id="task-progress-text" class="theme-muted tabular-nums">0/0</span>
+              </div>
+              <button id="carryover-all-btn" type="button" class="text-xs font-semibold theme-accent-text cursor-pointer" data-i18n="btn_carryover_all">全部順延明天</button>
+            </div>
+            <div class="w-full h-1.5 rounded-full overflow-hidden theme-soft">
+              <div id="task-progress-bar" class="h-full rounded-full transition-all" style="width:0%; background-color:var(--accent)"></div>
+            </div>
+            <form id="add-task-form" class="space-y-2">
+              <div class="flex gap-2">
+                <select id="new-task-cat" class="w-28 px-2 py-2.5 rounded-xl text-xs font-bold theme-input-sm"></select>
+                <input id="new-task-input" type="text" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_add_task" placeholder="新增當日任務..." />
+                <button type="submit" class="px-3.5 py-2.5 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer" data-i18n="btn_add">新增</button>
+              </div>
+            </form>
+            <div id="task-list" class="space-y-3"></div>
+          </div>
+
+          <!-- Weekly To-Do -->
+          <div id="todo-panel-weekly" class="hidden space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <button id="weekly-prev-btn" type="button" class="px-3 py-1.5 rounded-lg theme-soft cursor-pointer">‹</button>
+              <span id="weekly-label" class="font-bold tabular-nums"></span>
+              <button id="weekly-next-btn" type="button" class="px-3 py-1.5 rounded-lg theme-soft cursor-pointer">›</button>
+            </div>
+            <form id="add-weekly-form" class="flex gap-2">
+              <select id="new-weekly-cat" class="w-28 px-2 py-2.5 rounded-xl text-xs font-bold theme-input-sm"></select>
+              <input id="new-weekly-input" type="text" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_add_weekly" placeholder="新增本週目標..." />
+              <button type="submit" class="px-3.5 py-2.5 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer" data-i18n="btn_add">新增</button>
+            </form>
+            <div id="weekly-task-list" class="space-y-3"></div>
+          </div>
+
+          <!-- Monthly To-Do -->
+          <div id="todo-panel-monthly" class="hidden space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <button id="monthly-prev-btn" type="button" class="px-3 py-1.5 rounded-lg theme-soft cursor-pointer">‹</button>
+              <span id="monthly-label" class="font-bold tabular-nums"></span>
+              <button id="monthly-next-btn" type="button" class="px-3 py-1.5 rounded-lg theme-soft cursor-pointer">›</button>
+            </div>
+            <form id="add-monthly-form" class="flex gap-2">
+              <select id="new-monthly-cat" class="w-28 px-2 py-2.5 rounded-xl text-xs font-bold theme-input-sm"></select>
+              <input id="new-monthly-input" type="text" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_add_monthly" placeholder="新增本月目標..." />
+              <button type="submit" class="px-3.5 py-2.5 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer" data-i18n="btn_add">新增</button>
+            </form>
+            <div id="monthly-task-list" class="space-y-3"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: EBBINGHAUS VOCAB -->
+      <div id="tab-vocab" class="tab-panel hidden space-y-4">
+        <section data-zone="3" class="theme-card zone-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="brain-circuit" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_vocab">艾賓浩斯背單字</h2>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs theme-muted cursor-pointer">
+              <input id="vocab-autosync-chk" type="checkbox" checked />
+              <span data-i18n="vocab_autosync">同步To-Do</span>
+            </label>
+          </div>
+          <form id="add-vocab-form" class="space-y-2">
+            <input id="vocab-group-name" type="text" class="w-full px-3 py-2.5 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_vocab_group" placeholder="詞組名稱 (如 TOEFL List 1)" required />
+            <div class="flex gap-2">
+              <input id="vocab-word-count" type="number" min="1" max="500" value="50" class="w-28 px-3 py-2.5 rounded-xl text-sm theme-input tabular-nums" />
+              <button type="submit" class="flex-1 py-2.5 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_log_vocab">記錄今日單字組</button>
+            </div>
+          </form>
+          <div class="flex items-center justify-between text-xs pt-1">
+            <span class="font-bold theme-accent-text" data-i18n="vocab_due_today">今日待複習詞組</span>
+            <span id="vocab-due-count" class="theme-muted tabular-nums">0</span>
+          </div>
+          <div id="vocab-due-list" class="space-y-2"></div>
+          <div class="pt-2 border-t border-[var(--border-color)]">
+            <p class="text-xs font-bold theme-muted mb-2" data-i18n="vocab_all_groups">全部單字詞組與進度</p>
+            <div id="vocab-all-list" class="space-y-1.5"></div>
+          </div>
+        </section>
+
+        <!-- Ebbinghaus Forgetting Curve Chart -->
+        <section data-zone="4" class="theme-card zone-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="activity" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_ebbinghaus_curve">艾賓浩斯遺忘曲線圖</h2>
+            </div>
+            <span class="text-[10px] theme-muted tabular-nums">D+1 · 2 · 4 · 7 · 15 · 30</span>
+          </div>
+          <div class="relative h-52"><canvas id="ebbinghaus-chart"></canvas></div>
+          <p class="text-[11px] theme-muted leading-relaxed" data-i18n="ebbinghaus_desc">實線為按節點複習後的記憶留存率，虛線為無複習的自然遺忘曲線。</p>
+        </section>
+      </div>
+
+      <!-- TAB 3: HOME (CENTER DEFAULT TAB) -->
+      <div id="tab-home" class="tab-panel space-y-4">
+        <!-- Exam Countdown -->
+        <section data-zone="0" class="theme-card zone-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="hourglass" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_countdown">考試倒數日</h2>
+            </div>
+            <button id="toggle-add-exam-btn" type="button" class="text-xs font-semibold theme-accent-text cursor-pointer" data-i18n="btn_add_exam">+ 新增</button>
+          </div>
+          <form id="add-exam-form" class="hidden mb-2.5 p-2.5 rounded-xl theme-soft space-y-2">
+            <input id="new-exam-name" type="text" placeholder="TOEFL / EJU..." class="w-full px-3 py-2 rounded-xl text-sm theme-input" />
+            <div class="flex gap-2">
+              <input id="new-exam-date" type="date" class="flex-1 px-3 py-2 rounded-xl text-sm theme-input" />
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_save">儲存</button>
+            </div>
+          </form>
+          <div id="exam-countdown-list" class="grid grid-cols-2 gap-2"></div>
+        </section>
+
+        <!-- 2x2 KPI Grid -->
+        <section class="grid grid-cols-2 gap-2.5">
+          <div class="theme-card rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] theme-muted" data-i18n="kpi_streak">連續打卡</p>
+              <p class="text-xl font-extrabold tabular-nums mt-0.5"><span id="stat-streak">0</span> <span class="text-xs theme-muted" data-i18n="unit_days">天</span></p>
+            </div>
+            <div class="kpi-icon-box w-9 h-9 rounded-xl theme-badge flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></div>
+          </div>
+          <div class="theme-card rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] theme-muted" data-i18n="kpi_total_days">累計天數</p>
+              <p class="text-xl font-extrabold tabular-nums mt-0.5"><span id="stat-total-days">0</span> <span class="text-xs theme-muted" data-i18n="unit_days">天</span></p>
+            </div>
+            <div class="kpi-icon-box w-9 h-9 rounded-xl theme-badge flex items-center justify-center"><i data-lucide="calendar-check-2" class="w-4 h-4"></i></div>
+          </div>
+          <div class="theme-card rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] theme-muted" data-i18n="kpi_today_mins">今日時長</p>
+              <p class="text-xl font-extrabold tabular-nums mt-0.5"><span id="stat-today-mins">0</span> <span class="text-xs theme-muted" data-i18n="unit_mins">分</span></p>
+            </div>
+            <div class="kpi-icon-box w-9 h-9 rounded-xl theme-badge flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></div>
+          </div>
+          <div class="theme-card rounded-2xl p-3.5 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] theme-muted" data-i18n="kpi_total_hours">累計時長</p>
+              <p class="text-xl font-extrabold tabular-nums mt-0.5"><span id="stat-total-hours">0.0</span> <span class="text-xs theme-muted" data-i18n="unit_hours">時</span></p>
+            </div>
+            <div class="kpi-icon-box w-9 h-9 rounded-xl theme-badge flex items-center justify-center"><i data-lucide="award" class="w-4 h-4"></i></div>
+          </div>
+        </section>
+
+        <!-- Focus Timer -->
+        <section data-zone="1" class="theme-card zone-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="timer" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_timer">專注計時器</h2>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="mode-countdown-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold theme-accent-btn cursor-pointer" data-i18n="timer_countdown">倒計時</button>
+              <button id="mode-stopwatch-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold theme-soft cursor-pointer" data-i18n="timer_stopwatch">正計時</button>
+            </div>
+          </div>
+          <div id="timer-presets" class="grid grid-cols-4 gap-1.5 mb-3">
+            <button type="button" data-mins="25" class="preset-btn py-1.5 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer">25m</button>
+            <button type="button" data-mins="45" class="preset-btn py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer">45m</button>
+            <button type="button" data-mins="60" class="preset-btn py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer">60m</button>
+            <button type="button" data-mins="5" class="preset-btn py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer">5m</button>
+          </div>
+          <div id="stopwatch-min-notice" class="hidden mb-3 px-3 py-2 rounded-xl theme-badge text-[11px] font-semibold flex items-center gap-1.5">
+            <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+            <span data-i18n="stopwatch_min_notice">正計時需專注滿 15 分鐘才會計入累計時長</span>
+          </div>
+          <button id="open-focus-view-btn" type="button" class="w-full py-5 rounded-2xl theme-soft text-center mb-3 relative cursor-pointer group">
+            <span class="absolute top-2.5 right-3 text-[10px] theme-muted flex items-center gap-1 opacity-80">
+              <i data-lucide="maximize-2" class="w-3 h-3"></i>
+              <span data-i18n="btn_focus_mode">全屏專注</span>
+            </span>
+            <div id="timer-display" class="text-5xl font-extrabold tracking-tight tabular-nums">25:00</div>
+          </button>
+          <div class="mb-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold theme-muted" data-i18n="lbl_subject">學習科目</span>
+              <button id="open-subject-mgr-home" type="button" class="text-[11px] font-bold theme-accent-text cursor-pointer" data-i18n="btn_manage_subjects">+ 管理科目</button>
+            </div>
+            <div id="timer-subject-pills" class="flex flex-wrap gap-1.5"></div>
+            <input type="hidden" id="timer-subject-select" value="" />
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button id="timer-start-btn" type="button" class="col-span-2 py-3 rounded-xl text-xs font-bold theme-accent-btn flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span data-i18n="timer_start">開始專注</span>
+            </button>
+            <button id="timer-reset-btn" type="button" class="py-3 rounded-xl text-xs theme-soft flex items-center justify-center cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+            <button id="timer-finish-checkin-btn" type="button" class="py-3 rounded-xl text-xs font-bold theme-badge cursor-pointer" data-i18n="timer_finish">打卡</button>
+          </div>
+        </section>
+
+        <!-- Daily Habits & Sleep -->
+        <section data-zone="4" class="theme-card zone-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="heart-pulse" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_habits">每日習慣打卡</h2>
+            </div>
+            <button id="toggle-add-habit-btn" type="button" class="text-xs font-semibold theme-accent-text cursor-pointer" data-i18n="btn_add_habit">+ 自訂</button>
+          </div>
+          <form id="add-habit-form" class="hidden mb-3 flex gap-2">
+            <input id="new-habit-name" type="text" class="flex-1 px-3 py-2 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_habit_name" placeholder="習慣名稱" />
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_add">新增</button>
+          </form>
+          <div class="p-3 rounded-xl theme-soft mb-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold flex items-center gap-1"><i data-lucide="moon" class="w-3.5 h-3.5 theme-accent-text"></i> <span data-i18n="habit_sleep">早睡打卡</span></span>
+              <div class="flex items-center gap-1.5">
+                <span class="theme-muted" data-i18n="sleep_target">目標</span>
+                <input id="sleep-target-input" type="time" value="23:00" class="px-2 py-1 rounded-lg text-xs theme-input-sm tabular-nums" />
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="sleep-actual-input" type="time" class="flex-1 px-2.5 py-2 rounded-xl text-sm theme-input" />
+              <button id="save-sleep-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_record">記錄</button>
+            </div>
+            <div id="sleep-feedback" class="text-[11px] leading-relaxed theme-muted"></div>
+          </div>
+          <div id="habits-list" class="grid grid-cols-2 gap-2"></div>
+        </section>
+      </div>
+
+      <!-- TAB 4: STATS, CALENDAR & REWARDS -->
+      <div id="tab-stats" class="tab-panel hidden space-y-4">
+        <!-- Calendar -->
+        <section data-zone="4" class="theme-card zone-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="calendar-days" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_calendar">打卡日曆</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="cal-prev-btn" type="button" class="px-2.5 py-1 rounded-lg theme-soft cursor-pointer">‹</button>
+              <span id="cal-month-label" class="text-xs font-bold tabular-nums"></span>
+              <button id="cal-next-btn" type="button" class="px-2.5 py-1 rounded-lg theme-soft cursor-pointer">›</button>
+            </div>
+          </div>
+          <div id="cal-weekdays" class="grid grid-cols-7 gap-1 text-center text-[10px] theme-muted mb-1"></div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
+          <p id="selected-day-summary" class="mt-2.5 text-xs theme-muted"></p>
+        </section>
+
+        <!-- Subjects & Multi-Chart -->
+        <section data-zone="2" class="theme-card zone-card rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-1 mb-3">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="pie-chart" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_subjects">科目分佈</h2>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-subchart="doughnut" class="subchart-btn px-2 py-1 rounded-lg text-[11px] font-bold theme-accent-btn cursor-pointer" data-i18n="chart_pie">扇形</button>
+              <button type="button" data-subchart="polarArea" class="subchart-btn px-2 py-1 rounded-lg text-[11px] font-medium theme-soft cursor-pointer" data-i18n="chart_polar">極區</button>
+              <button type="button" data-subchart="bar" class="subchart-btn px-2 py-1 rounded-lg text-[11px] font-medium theme-soft cursor-pointer" data-i18n="chart_bar">柱狀</button>
+              <button id="toggle-add-subject-btn" type="button" class="ml-1 text-xs font-bold theme-accent-text cursor-pointer">+</button>
+            </div>
+          </div>
+          <form id="add-subject-form" class="hidden mb-3 p-3 rounded-xl theme-soft space-y-2.5">
+            <div class="flex gap-2">
+              <input id="new-subject-name" type="text" class="flex-1 min-w-0 px-3 py-2 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_sub_name" placeholder="科目名稱" />
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer" data-i18n="btn_save">儲存</button>
+            </div>
+            <div id="stats-sub-swatches" class="flex flex-wrap items-center gap-2"></div>
+          </form>
+          <div class="relative h-48 mb-3"><canvas id="subject-chart"></canvas></div>
+          <div id="subject-breakdown" class="space-y-2"></div>
+        </section>
+
+        <!-- Trend Chart -->
+        <section data-zone="3" class="theme-card zone-card rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-1 mb-3">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="trending-up" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_trend">學習趨勢</h2>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-range="7d" class="range-btn px-2 py-1 rounded-lg text-[11px] font-bold theme-accent-btn cursor-pointer" data-i18n="range_7d">7天</button>
+              <button type="button" data-range="30d" class="range-btn px-2 py-1 rounded-lg text-[11px] font-medium theme-soft cursor-pointer" data-i18n="range_30d">30天</button>
+              <button type="button" data-range="6m" class="range-btn px-2 py-1 rounded-lg text-[11px] font-medium theme-soft cursor-pointer" data-i18n="range_6m">半年</button>
+              <button type="button" data-range="1y" class="range-btn px-2 py-1 rounded-lg text-[11px] font-medium theme-soft cursor-pointer" data-i18n="range_1y">一年</button>
+            </div>
+          </div>
+          <div class="relative h-48"><canvas id="trend-chart"></canvas></div>
+        </section>
+
+        <!-- Rewards -->
+        <section data-zone="1" class="theme-card zone-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="gift" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_rewards">學習獎勵機制</h2>
+            </div>
+            <button id="toggle-add-reward-btn" type="button" class="text-xs font-semibold theme-accent-text cursor-pointer" data-i18n="btn_add_reward">+ 新增</button>
+          </div>
+          <form id="add-reward-form" class="hidden p-3 rounded-xl theme-soft space-y-2">
+            <input id="new-reward-title" type="text" class="w-full px-3 py-2 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_reward_title" placeholder="獎勵內容..." />
+            <div class="flex items-center gap-2">
+              <input id="new-reward-hours" type="number" min="1" max="500" value="10" class="w-24 px-3 py-2 rounded-xl text-sm theme-input tabular-nums" />
+              <span class="text-xs theme-muted" data-i18n="unit_hours">小時</span>
+              <button type="submit" class="ml-auto px-4 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_save">儲存</button>
+            </div>
+          </form>
+          <div id="rewards-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- Logs -->
+        <section data-zone="5" class="theme-card zone-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="notebook-pen" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_logs">打卡記錄</h2>
+            </div>
+            <button id="show-all-logs-btn" type="button" class="hidden text-xs font-bold theme-accent-text cursor-pointer" data-i18n="btn_show_all">全部</button>
+          </div>
+          <div id="checkin-logs-list" class="space-y-2"></div>
+        </section>
+      </div>
+
+      <!-- TAB 5: SETTINGS (ACCOUNT, APPEARANCE, LANG & SYNC) -->
+      <div id="tab-settings" class="tab-panel hidden space-y-4">
+        <!-- Cloud Account (Supabase Auth + Permanent Storage) -->
+        <section data-zone="1" class="theme-card zone-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="user-check" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_account">雲端帳號與永久同步</h2>
+            </div>
+            <span id="sb-sync-status" class="text-[10px] theme-muted tabular-nums"></span>
+          </div>
+          <div id="sb-logged-out-box" class="space-y-2">
+            <p class="text-[11px] theme-muted leading-relaxed" data-i18n="sb_desc_out">登入或註冊帳號後，你的所有打卡、To-Do、單字與設定會自動永久儲存在雲端，換手機登入即可恢復。</p>
+            <button id="settings-open-auth-btn" type="button" class="w-full py-2.5 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_login_register">登入 / 註冊帳號</button>
+          </div>
+          <div id="sb-logged-in-box" class="hidden space-y-2.5">
+            <div class="p-3 rounded-xl theme-soft flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p id="sb-user-name" class="text-xs font-extrabold truncate"></p>
+                <p id="sb-user-email" class="text-[10px] theme-muted truncate"></p>
+              </div>
+              <button id="sb-logout-btn" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-400 shrink-0 cursor-pointer" data-i18n="btn_logout">登出</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="sb-push-now-btn" type="button" class="py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_sync_now">立即同步雲端</button>
+              <button id="sb-pull-now-btn" type="button" class="py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer" data-i18n="btn_pull_now">從雲端恢復</button>
+            </div>
+          </div>
+          <details class="text-[11px] theme-muted">
+            <summary class="cursor-pointer font-semibold" data-i18n="sb_cfg_toggle">Supabase 連線設定（站長/測試用）</summary>
+            <div class="mt-2 space-y-2">
+              <input id="sb-url-input" type="text" class="w-full px-3 py-2 rounded-xl text-xs theme-input" placeholder="https://xxxx.supabase.co" />
+              <input id="sb-key-input" type="password" class="w-full px-3 py-2 rounded-xl text-xs theme-input" placeholder="Supabase Anon Public Key" />
+              <button id="sb-save-cfg-btn" type="button" class="w-full py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer" data-i18n="btn_save">儲存</button>
+            </div>
+          </details>
+        </section>
+        <!-- Appearance & Language -->
+        <section data-zone="0" class="theme-card zone-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="palette" class="w-4 h-4 zone-icon"></i>
+            <h2 class="text-xs font-bold" data-i18n="sec_appearance">外觀主題與語言</h2>
+          </div>
+          <div>
+            <label class="block text-[11px] theme-muted mb-1" data-i18n="lbl_theme">外觀主題</label>
+            <select id="theme-select" class="w-full px-3 py-2.5 rounded-xl text-sm theme-input">
+              <option value="bigbang">BIGBANG · BiiiG</option>
+              <option value="bigbang_made">BIGBANG · MADE</option>
+              <option value="newjeans">NewJeans · Supernatural</option>
+              <option value="gdragon">G-Dragon · Übermensch</option>
+              <option value="pride">🏳️‍🌈</option>
+              <option value="black">Black · 黑灰極簡</option>
+              <option value="white">White · 白灰極簡</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] theme-muted mb-1" data-i18n="lbl_lang">語言</label>
+            <select id="lang-select" class="w-full px-3 py-2.5 rounded-xl text-sm theme-input">
+              <option value="zh-Hant">繁體中文</option>
+              <option value="en">English</option>
+              <option value="ja">日本語</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- GitHub Gist Cloud Sync (For GitHub Pages Static Hosting) -->
+        <section data-zone="2" class="theme-card zone-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="github" class="w-4 h-4 zone-icon"></i>
+              <h2 class="text-xs font-bold" data-i18n="sec_gh_sync">GitHub 雲端同步</h2>
+            </div>
+            <span id="gh-sync-status" class="text-[10px] theme-muted tabular-nums"></span>
+          </div>
+          <p class="text-[11px] theme-muted leading-relaxed" data-i18n="gh_sync_desc">適用於 GitHub Pages 靜態網站：每位朋友在本機獨立儲存數據；填寫自己的 GitHub Token (需勾選 gist 權限) 即可跨手機與電腦同步。</p>
+          <div class="space-y-2">
+            <input id="gh-token-input" type="password" class="w-full px-3 py-2 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_gh_token" placeholder="GitHub Personal Access Token (ghp_...)" />
+            <input id="gh-gist-input" type="text" class="w-full px-3 py-2 rounded-xl text-sm theme-input tabular-nums" data-i18n-placeholder="ph_gh_gist" placeholder="Gist ID（首次上傳自動建立）" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="gh-push-btn" type="button" class="py-2.5 rounded-xl text-xs font-bold theme-accent-btn flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+              <span data-i18n="btn_gh_push">上傳同步</span>
+            </button>
+            <button id="gh-pull-btn" type="button" class="py-2.5 rounded-xl text-xs font-bold theme-soft flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5 theme-accent-text"></i>
+              <span data-i18n="btn_gh_pull">雲端拉取</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Backup & Quick Sync Code -->
+        <section data-zone="3" class="theme-card zone-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center gap-1.5 mb-1">
+            <i data-lucide="database" class="w-4 h-4 zone-icon"></i>
+            <h2 class="text-xs font-bold" data-i18n="settings_title">數據管理與備份</h2>
+          </div>
+          <button id="copy-sync-code-btn" type="button" class="w-full py-2.5 px-4 rounded-xl theme-soft text-xs font-bold flex items-center justify-between cursor-pointer">
+            <span data-i18n="btn_copy_code">複製同步碼（快速傳給另一台設備）</span>
+            <i data-lucide="copy" class="w-4 h-4 theme-accent-text"></i>
+          </button>
+          <button id="paste-sync-code-btn" type="button" class="w-full py-2.5 px-4 rounded-xl theme-soft text-xs font-bold flex items-center justify-between cursor-pointer">
+            <span data-i18n="btn_paste_code">貼上同步碼恢復數據</span>
+            <i data-lucide="clipboard-paste" class="w-4 h-4 theme-accent-text"></i>
+          </button>
+          <button id="export-data-btn" type="button" class="w-full py-2.5 px-4 rounded-xl theme-soft text-xs font-bold flex items-center justify-between cursor-pointer">
+            <span data-i18n="btn_export">匯出 JSON 備份</span>
+            <i data-lucide="download" class="w-4 h-4 theme-accent-text"></i>
+          </button>
+          <label class="w-full py-2.5 px-4 rounded-xl theme-soft text-xs font-bold flex items-center justify-between cursor-pointer">
+            <span data-i18n="btn_import">匯入 JSON 備份</span>
+            <i data-lucide="upload" class="w-4 h-4 theme-accent-text"></i>
+            <input id="import-data-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="request-reset-btn" type="button" class="w-full py-2.5 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-bold cursor-pointer" data-i18n="btn_reset_all">清空所有數據</button>
+          <div id="confirm-reset-box" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs space-y-2">
+            <p data-i18n="msg_confirm_reset">確定要清空所有數據嗎？</p>
+            <div class="flex justify-end gap-2">
+              <button id="cancel-reset-btn" type="button" class="px-3 py-1.5 rounded-lg theme-soft cursor-pointer" data-i18n="btn_cancel">取消</button>
+              <button id="confirm-reset-btn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold cursor-pointer" data-i18n="btn_confirm">確認</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom Tab Bar (5 Tabs: To-Do | Vocab | HOME (center) | Stats | Settings) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 theme-header border-t border-[var(--border-color)] safe-bottom">
+      <div class="grid grid-cols-5 pt-1.5">
+        <button type="button" data-tab="todo" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-muted cursor-pointer">
+          <i data-lucide="list-todo" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold" data-i18n="nav_todo">To-Do</span>
+        </button>
+        <button type="button" data-tab="vocab" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-muted cursor-pointer">
+          <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold" data-i18n="nav_vocab">單字</span>
+        </button>
+        <button type="button" data-tab="home" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-accent-text cursor-pointer">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold" data-i18n="nav_home">主頁</span>
+        </button>
+        <button type="button" data-tab="stats" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-muted cursor-pointer">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold" data-i18n="nav_stats">統計</span>
+        </button>
+        <button type="button" data-tab="settings" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-muted cursor-pointer">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold" data-i18n="nav_settings">設置</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Dedicated Minimal Focus Overlay (Only Current Time, Countdown/Timer, Subject) -->
+  <div id="focus-overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-between safe-top safe-bottom" style="background-color:var(--bg-page);">
+    <div class="made-stripes w-full"></div>
+
+    <!-- Top: Current Real-Time Clock -->
+    <div class="w-full max-w-[430px] px-6 pt-8 flex items-center justify-between">
+      <div class="text-left">
+        <p class="text-[10px] uppercase tracking-widest theme-muted" data-i18n="lbl_now_time">NOW</p>
+        <div id="focus-now-clock" class="text-2xl font-bold tabular-nums tracking-tight">--:--:--</div>
+      </div>
+      <button id="close-focus-overlay-btn" type="button" class="w-10 h-10 rounded-full theme-soft flex items-center justify-center cursor-pointer">
+        <i data-lucide="minimize-2" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Center: Progress Ring + Countdown Time + Current Subject -->
+    <div class="flex flex-col items-center justify-center px-6 my-auto">
+      <div class="relative w-64 h-64 flex items-center justify-center">
+        <div class="absolute inset-4 rounded-full border border-[var(--border-color)] focus-ring-glow pointer-events-none"></div>
+        <svg class="w-64 h-64 -rotate-90" viewBox="0 0 240 240">
+          <circle cx="120" cy="120" r="106" fill="none" stroke="var(--border-color)" stroke-width="5"></circle>
+          <circle id="focus-progress-arc" cx="120" cy="120" r="106" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="666.02" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.5s linear;"></circle>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+          <div id="focus-subject-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full theme-soft text-xs font-bold mb-3 max-w-[180px]">
+            <span id="focus-subject-dot" class="w-2 h-2 rounded-full shrink-0"></span>
+            <span id="focus-subject-name" class="truncate">TOEFL</span>
+          </div>
+          <div id="focus-overlay-timer" class="text-6xl font-extrabold tracking-tight tabular-nums leading-none">25:00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Break Status Pill (shown during 5m pause-break) -->
+    <div id="focus-break-badge" class="hidden px-4 py-1.5 rounded-full theme-badge text-xs font-bold tabular-nums mb-2"></div>
+
+    <!-- Bottom Minimal Controls -->
+    <div class="w-full max-w-[430px] px-6 pb-8 flex items-center justify-center gap-3">
+      <button id="focus-overlay-toggle-btn" type="button" class="flex-1 py-3.5 rounded-2xl text-sm font-bold theme-accent-btn flex items-center justify-center gap-2 cursor-pointer">
+        <i data-lucide="play" class="w-4 h-4"></i>
+        <span data-i18n="timer_start">開始專注</span>
+      </button>
+      <button id="focus-overlay-abandon-btn" type="button" class="px-5 py-3.5 rounded-2xl text-sm font-bold theme-soft flex items-center justify-center gap-1.5 cursor-pointer">
+        <i data-lucide="x-circle" class="w-4 h-4"></i>
+        <span data-i18n="btn_abandon">放棄</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Break Ended Modal (5m break finished) -->
+  <div id="break-done-modal" class="fixed inset-0 z-[55] hidden items-center justify-center bg-black/70 backdrop-blur-xs px-5">
+    <div class="theme-card rounded-2xl w-full max-w-[340px] p-5 shadow-2xl text-center space-y-4">
+      <div class="w-11 h-11 rounded-2xl theme-badge mx-auto flex items-center justify-center">
+        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+      </div>
+      <h3 class="text-base font-extrabold" data-i18n="msg_break_done">休息結束啦！</h3>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="break-continue-btn" type="button" class="py-3 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_continue_study">繼續學習</button>
+        <button id="break-abandon-btn" type="button" class="py-3 rounded-xl text-xs font-bold theme-soft cursor-pointer" data-i18n="btn_abandon">放棄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Abandon Confirmation Modal -->
+  <div id="abandon-confirm-modal" class="fixed inset-0 z-[58] hidden items-center justify-center bg-black/75 backdrop-blur-xs px-5">
+    <div class="theme-card rounded-2xl w-full max-w-[340px] p-5 shadow-2xl text-center space-y-4">
+      <div class="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-400 mx-auto flex items-center justify-center">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+      <h3 class="text-base font-extrabold" data-i18n="msg_confirm_abandon">真的要放棄嗎？</h3>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="abandon-cancel-btn" type="button" class="py-3 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_continue_study">繼續學習</button>
+        <button id="abandon-confirm-btn" type="button" class="py-3 rounded-xl text-xs font-bold bg-rose-600 text-white cursor-pointer" data-i18n="btn_abandon">放棄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subject Manager Modal (Add / Delete / Color Swatch Picker) -->
+  <div id="subject-mgr-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] max-h-[82vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
+        <h3 class="text-sm font-extrabold" data-i18n="modal_subject_mgr">管理學習科目</h3>
+        <button id="close-subject-mgr" type="button" class="p-1.5 rounded-lg theme-muted cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-4">
+        <form id="mgr-add-subject-form" class="p-3 rounded-xl theme-soft space-y-2.5">
+          <div class="flex gap-2">
+            <input id="mgr-subject-name" type="text" class="flex-1 min-w-0 px-3 py-2 rounded-xl text-sm theme-input" data-i18n-placeholder="ph_sub_name" placeholder="科目名稱" />
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer" data-i18n="btn_add">新增</button>
+          </div>
+          <div>
+            <p class="text-[11px] theme-muted mb-1.5" data-i18n="lbl_pick_color">選擇科目顏色樣板</p>
+            <div id="mgr-sub-swatches" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+        </form>
+        <div id="mgr-subjects-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Status Choice Modal (Square Box Click) -->
+  <div id="task-status-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] p-5 pb-8 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold" data-i18n="modal_status_title">選擇任務進度</h3>
+        <button id="close-status-modal" type="button" class="p-1.5 rounded-lg theme-muted cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p id="status-task-title" class="text-xs theme-muted truncate"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" data-pick-status="done" class="py-3 px-3 rounded-xl text-xs font-bold theme-accent-btn flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>✓</span><span data-i18n="status_done">完成</span>
+        </button>
+        <button type="button" data-pick-status="half" class="py-3 px-3 rounded-xl text-xs font-bold theme-soft flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>◐</span><span data-i18n="status_half">完成一半</span>
+        </button>
+        <button type="button" data-pick-status="abandoned" class="py-3 px-3 rounded-xl text-xs font-bold theme-soft flex items-center justify-center gap-1.5 cursor-pointer opacity-80">
+          <span>✕</span><span data-i18n="status_abandoned">不想完成了</span>
+        </button>
+        <button type="button" data-pick-status="todo" class="py-3 px-3 rounded-xl text-xs font-semibold theme-soft flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>□</span><span data-i18n="status_todo">未完成</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exam Countdown Fullscreen Overlay -->
+  <div id="exam-overlay" class="fixed inset-0 w-screen h-[100dvh] z-50 hidden flex-col items-center justify-center bg-cover bg-center" style="background-color:var(--bg-page); color:#ffffff;">
+    <div id="exam-overlay-scrim" class="absolute inset-0 pointer-events-none" style="background:rgba(0,0,0,0.22);"></div>
+    <button id="close-exam-overlay-btn" type="button" class="absolute top-12 right-5 z-10 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" style="background:rgba(0,0,0,0.32); color:#ffffff;">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+    <div class="relative z-10 text-center px-6 select-none">
+      <p id="exam-overlay-name" class="text-sm font-bold tracking-widest uppercase opacity-85 mb-2"></p>
+      <div id="exam-overlay-days" class="text-7xl sm:text-8xl font-extrabold tracking-tight tabular-nums leading-none">D-45</div>
+      <p id="exam-overlay-date" class="text-sm font-semibold tabular-nums mt-4 opacity-80">2027-01-28</p>
+    </div>
+    <!-- Bottom-right 2 small icons: pick album photo & switch text color -->
+    <div class="absolute bottom-8 right-5 z-10 flex items-center gap-2">
+      <label class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shadow-md" style="background:rgba(0,0,0,0.38); color:#ffffff;" title="更換背景照片">
+        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+        <input id="exam-bg-input" type="file" accept="image/*" class="hidden" />
+      </label>
+      <button id="exam-textcolor-btn" type="button" class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer shadow-md" style="background:rgba(0,0,0,0.38); color:#ffffff;" title="更換文字顏色">
+        <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Postpone / Carryover Date Picker Modal -->
+  <div id="postpone-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] p-5 pb-8 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold" data-i18n="modal_postpone_title">選擇順延日期</h3>
+        <button id="close-postpone-modal" type="button" class="p-1.5 rounded-lg theme-muted cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p id="postpone-task-title" class="text-xs theme-muted truncate"></p>
+      <div id="postpone-quick-btns" class="grid grid-cols-4 gap-2"></div>
+      <div id="postpone-custom-row" class="flex gap-2 pt-1">
+        <input id="postpone-date-input" type="date" class="flex-1 px-3 py-2 rounded-xl text-sm theme-input tabular-nums" />
+        <button id="postpone-confirm-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_confirm">確認</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste Sync Code Modal -->
+  <div id="sync-code-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] p-5 pb-8 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold" data-i18n="btn_paste_code">貼上同步碼恢復數據</h3>
+        <button id="close-sync-code-modal" type="button" class="p-1.5 rounded-lg theme-muted cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <textarea id="sync-code-textarea" rows="4" class="w-full px-3 py-2 rounded-xl text-xs theme-input resize-none" placeholder="StudyNini:..."></textarea>
+      <button id="apply-sync-code-btn" type="button" class="w-full py-3 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_confirm">確認</button>
+    </div>
+  </div>
+
+  <!-- Auth Modal (Login / Register) -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] p-5 pb-8 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold" data-i18n="modal_auth_title">Study Nini 雲端帳號</h3>
+        <button id="close-auth-modal" type="button" class="p-1.5 rounded-lg theme-muted cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="auth-tab-login" class="py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_login">登入</button>
+        <button type="button" id="auth-tab-register" class="py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer" data-i18n="btn_register">註冊新帳號</button>
+      </div>
+      <form id="auth-form" class="space-y-3">
+        <div id="auth-username-wrap" class="hidden">
+          <label class="block text-xs theme-muted mb-1" data-i18n="lbl_username">帳號名 / 暱稱</label>
+          <input id="auth-username" type="text" class="w-full px-3 py-2.5 rounded-xl text-sm theme-input" placeholder="例如：Nini" />
+        </div>
+        <div>
+          <label class="block text-xs theme-muted mb-1">Email</label>
+          <input id="auth-email" type="email" required class="w-full px-3 py-2.5 rounded-xl text-sm theme-input" placeholder="name@example.com" />
+        </div>
+        <div>
+          <label class="block text-xs theme-muted mb-1" data-i18n="lbl_password">密碼（至少 6 位）</label>
+          <input id="auth-password" type="password" minlength="6" required class="w-full px-3 py-2.5 rounded-xl text-sm theme-input" placeholder="••••••" />
+        </div>
+        <p id="auth-error-msg" class="hidden text-xs text-rose-400 font-semibold"></p>
+        <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-xl text-sm font-bold theme-accent-btn cursor-pointer" data-i18n="btn_login">登入</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Check-in Modal -->
+  <div id="checkin-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] p-5 pb-8 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold" data-i18n="modal_checkin_title">記錄學習打卡</h3>
+        <button id="close-checkin-modal" type="button" class="p-1.5 rounded-lg theme-muted cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="checkin-form" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs theme-muted mb-1" data-i18n="lbl_date">日期</label>
+            <input id="checkin-date" type="date" required class="w-full px-3 py-2.5 rounded-xl text-sm theme-input" />
+          </div>
+          <div>
+            <label class="block text-xs theme-muted mb-1" data-i18n="lbl_duration">時長（分鐘）</label>
+            <input id="checkin-duration" type="number" min="1" max="1440" value="30" required class="w-full px-3 py-2.5 rounded-xl text-sm theme-input tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs theme-muted mb-1" data-i18n="lbl_subject">學習科目</label>
+          <select id="checkin-subject" required class="w-full px-3 py-2.5 rounded-xl text-sm theme-input"></select>
+        </div>
+        <div>
+          <label class="block text-xs theme-muted mb-1" data-i18n="lbl_note">學習筆記（選填）</label>
+          <textarea id="checkin-note" rows="2" class="w-full px-3 py-2 rounded-xl text-sm theme-input resize-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold theme-accent-btn cursor-pointer" data-i18n="btn_complete_checkin">完成打卡</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Summary Modal -->
+  <div id="summary-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="made-stripes w-full"></div>
+      <div class="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
+        <h3 class="text-sm font-extrabold" data-i18n="summary_title">Study Nini 學習總結</h3>
+        <button id="close-summary-modal" type="button" class="p-1.5 rounded-lg theme-muted cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="px-4 pt-2 flex gap-3 border-b border-[var(--border-color)]">
+        <button type="button" data-sumtab="weekly" class="sum-tab-btn py-2 text-xs font-bold border-b-2 border-[var(--accent)] theme-accent-text cursor-pointer" data-i18n="sum_weekly">星期總結</button>
+        <button type="button" data-sumtab="monthly" class="sum-tab-btn py-2 text-xs font-medium border-b-2 border-transparent theme-muted cursor-pointer" data-i18n="sum_monthly">月度總結</button>
+        <button type="button" data-sumtab="yearly" class="sum-tab-btn py-2 text-xs font-medium border-b-2 border-transparent theme-muted cursor-pointer" data-i18n="sum_yearly">年度總結</button>
+      </div>
+      <div id="summary-body" class="p-4 overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // ★ 在此填入你的 Supabase Project URL 與 Anon Key，上傳到 GitHub 後所有朋友都能直接註冊登入 ★
+      const HARDCODED_SUPABASE_URL = '';
+      const HARDCODED_SUPABASE_ANON_KEY = '';
+
+      const STORAGE_KEY = 'study_nini_v2';
+      const GH_SYNC_KEY = 'study_nini_gh_sync';
+      const SB_CFG_KEY = 'study_nini_sb_cfg';
+      const EBBINGHAUS_DAYS = [1, 2, 4, 7, 15, 30];
+
+      const THEMES = {
+        bigbang: {
+          subjectPalette: ['#ffd100', '#e52521', '#0066ff', '#ffffff'],
+          stripeBg: 'linear-gradient(90deg, #e52521 0% 33.3%, #ffd100 33.3% 66.6%, #0066ff 66.6% 100%)',
+          zoneColors: ['#e52521', '#ffd100', '#0066ff', '#e52521', '#ffd100', '#0066ff'],
+          vars: {
+            '--bg-page': '#0d0d11', '--bg-card': '#16161d', '--bg-soft': '#20202a',
+            '--text-main': '#ffffff', '--text-muted': '#b4b4c0', '--border-color': 'rgba(255,255,255,0.16)',
+            '--accent': '#ffd100', '--accent-2': '#e52521', '--accent-text': '#0d0d11',
+            '--badge-bg': 'rgba(0,102,255,0.22)', '--cal-0': '#20202a', '--cal-1': '#0066ff',
+            '--cal-2': '#e52521', '--cal-3': '#ffd100', '--cal-text-hi': '#0d0d11', '--header-bg': 'rgba(13,13,17,0.92)'
+          }
+        },
+        bigbang_made: {
+          subjectPalette: ['#c82829', '#d4a017', '#1e4d8c', '#2e7d4f'],
+          stripeBg: 'linear-gradient(90deg, #c82829 0% 25%, #d4a017 25% 50%, #1e4d8c 50% 75%, #2e7d4f 75% 100%)',
+          zoneColors: ['#c82829', '#d4a017', '#1e4d8c', '#2e7d4f', '#c82829', '#2e7d4f'],
+          vars: {
+            '--bg-page': '#09090b', '--bg-card': '#131317', '--bg-soft': '#1c1c22',
+            '--text-main': '#f4f4f5', '--text-muted': '#a1a1aa', '--border-color': 'rgba(255,255,255,0.14)',
+            '--accent': '#c82829', '--accent-2': '#d4a017', '--accent-text': '#ffffff',
+            '--badge-bg': 'rgba(200,40,41,0.22)', '--cal-0': '#1c1c22', '--cal-1': '#1e4d8c',
+            '--cal-2': '#2e7d4f', '--cal-3': '#d4a017', '--cal-text-hi': '#09090b', '--header-bg': 'rgba(9,9,11,0.94)'
+          }
+        },
+        newjeans: {
+          subjectPalette: ['#ef233c', '#ff4d6d', '#ff6b00', '#ff9e00', '#ffd60a', '#80ed99', '#00b86b', '#00f5d4', '#00bbf9', '#2563eb', '#4338ca', '#8b5cf6', '#ec4899', '#ff85a1'],
+          stripeBg: 'linear-gradient(90deg, #ef233c 0% 7%, #ff4d6d 7% 14%, #ff6b00 14% 21%, #ff9e00 21% 28%, #ffd60a 28% 35%, #80ed99 35% 42%, #00b86b 42% 50%, #00f5d4 50% 57%, #00bbf9 57% 64%, #2563eb 64% 71%, #4338ca 71% 78%, #8b5cf6 78% 85%, #ec4899 85% 92%, #ff85a1 92% 100%)',
+          zoneColors: ['#ef233c', '#ff6b00', '#ffd60a', '#00b86b', '#00bbf9', '#8b5cf6', '#ec4899'],
+          vars: {
+            '--bg-page': '#0a0a0d', '--bg-card': '#141419', '--bg-soft': '#1e1e26',
+            '--text-main': '#ffffff', '--text-muted': '#a1a1aa', '--border-color': 'rgba(255,255,255,0.15)',
+            '--accent': '#00bbf9', '--accent-2': '#ec4899', '--accent-text': '#0a0a0d',
+            '--badge-bg': 'rgba(0,187,249,0.18)', '--cal-0': '#1e1e26', '--cal-1': '#00b86b',
+            '--cal-2': '#ffd60a', '--cal-3': '#ec4899', '--cal-text-hi': '#ffffff', '--header-bg': 'rgba(10,10,13,0.94)'
+          }
+        },
+        gdragon: {
+          subjectPalette: ['#e11d48', '#facc15', '#2dd4bf', '#ffffff'],
+          stripeBg: 'linear-gradient(90deg, #e11d48 0% 50%, #facc15 50% 100%)',
+          zoneColors: ['#e11d48', '#facc15', '#2dd4bf', '#e11d48', '#facc15', '#2dd4bf'],
+          vars: {
+            '--bg-page': '#0a0a0a', '--bg-card': '#141414', '--bg-soft': '#1f1f1f',
+            '--text-main': '#ffffff', '--text-muted': '#a3a3a3', '--border-color': 'rgba(255,255,255,0.18)',
+            '--accent': '#e11d48', '--accent-2': '#facc15', '--accent-text': '#ffffff',
+            '--badge-bg': 'rgba(225,29,72,0.18)', '--cal-0': '#1f1f1f', '--cal-1': '#525252',
+            '--cal-2': '#e11d48', '--cal-3': '#facc15', '--cal-text-hi': '#0a0a0a', '--header-bg': 'rgba(10,10,10,0.92)'
+          }
+        },
+        pride: {
+          subjectPalette: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'],
+          stripeBg: 'linear-gradient(90deg, #e40303 0% 16.6%, #ff8c00 16.6% 33.3%, #ffed00 33.3% 50%, #008026 50% 66.6%, #24408e 66.6% 83.3%, #732982 83.3% 100%)',
+          zoneColors: ['#e40303', '#ff8c00', '#eab308', '#008026', '#24408e', '#732982'],
+          vars: {
+            '--bg-page': '#fafafa', '--bg-card': '#ffffff', '--bg-soft': '#f3f4f6',
+            '--text-main': '#18181b', '--text-muted': '#52525b', '--border-color': 'rgba(24,24,27,0.12)',
+            '--accent': '#732982', '--accent-2': '#e40303', '--accent-text': '#ffffff',
+            '--badge-bg': 'rgba(115,41,130,0.12)', '--cal-0': '#f3f4f6', '--cal-1': '#ff8c00',
+            '--cal-2': '#008026', '--cal-3': '#732982', '--cal-text-hi': '#ffffff', '--header-bg': 'rgba(255,255,255,0.94)'
+          }
+        },
+        black: {
+          subjectPalette: ['#f4f4f5', '#a1a1aa', '#71717a', '#52525b', '#d4d4d8', '#3f3f46'],
+          stripeBg: 'linear-gradient(90deg, #3f3f46 0% 33.3%, #71717a 33.3% 66.6%, #d4d4d8 66.6% 100%)',
+          zoneColors: ['#a1a1aa', '#71717a', '#d4d4d8', '#52525b', '#e4e4e7', '#a1a1aa'],
+          vars: {
+            '--bg-page': '#050505', '--bg-card': '#121214', '--bg-soft': '#1e1e22',
+            '--text-main': '#f4f4f5', '--text-muted': '#a1a1aa', '--border-color': '#3f3f46',
+            '--accent': '#e4e4e7', '--accent-2': '#71717a', '--accent-text': '#09090b',
+            '--badge-bg': '#27272a', '--cal-0': '#18181b', '--cal-1': '#3f3f46',
+            '--cal-2': '#71717a', '--cal-3': '#e4e4e7', '--cal-text-hi': '#09090b', '--header-bg': 'rgba(5,5,5,0.94)'
+          }
+        },
+        white: {
+          subjectPalette: ['#18181b', '#52525b', '#71717a', '#a1a1aa', '#3f3f46', '#d4d4d8'],
+          stripeBg: 'linear-gradient(90deg, #18181b 0% 33.3%, #71717a 33.3% 66.6%, #d4d4d8 66.6% 100%)',
+          zoneColors: ['#27272a', '#52525b', '#71717a', '#3f3f46', '#a1a1aa', '#18181b'],
+          vars: {
+            '--bg-page': '#f4f4f5', '--bg-card': '#ffffff', '--bg-soft': '#e9e9ed',
+            '--text-main': '#18181b', '--text-muted': '#52525b', '--border-color': '#c4c4cc',
+            '--accent': '#27272a', '--accent-2': '#71717a', '--accent-text': '#ffffff',
+            '--badge-bg': '#e4e4e7', '--cal-0': '#e4e4e7', '--cal-1': '#a1a1aa',
+            '--cal-2': '#52525b', '--cal-3': '#18181b', '--cal-text-hi': '#ffffff', '--header-bg': 'rgba(255,255,255,0.94)'
+          }
+        }
+      };
+
+      const I18N = {
+        'zh-Hant': {
+          btn_summary: '總結', btn_checkin: '打卡', sec_countdown: '考試倒數日', btn_add_exam: '+ 新增', btn_save: '儲存',
+          kpi_streak: '連續打卡', kpi_total_days: '累計天數', kpi_today_mins: '今日時長', kpi_total_hours: '累計時長',
+          unit_days: '天', unit_mins: '分', unit_hours: '小時',
+          sec_timer: '專注計時器', timer_countdown: '倒計時', timer_stopwatch: '正計時', timer_start: '開始專注', timer_pause: '暫停', timer_resume: '繼續', timer_finish: '打卡',
+          btn_focus_mode: '全屏專注', lbl_now_time: '現在時間', stopwatch_min_notice: '正計時需專注滿 15 分鐘才會計入累計時長',
+          btn_manage_subjects: '+ 管理科目', modal_subject_mgr: '管理學習科目', lbl_pick_color: '選擇科目顏色樣板',
+          btn_abandon: '放棄', btn_continue_study: '繼續學習', msg_break_done: '休息結束啦！', msg_confirm_abandon: '真的要放棄嗎？',
+          sec_habits: '每日習慣打卡', btn_add_habit: '+ 自訂', ph_habit_name: '習慣名稱', habit_sleep: '早睡打卡', sleep_target: '目標', btn_record: '記錄',
+          sec_todo: 'To-Do 清單', mod_daily: '每日', mod_weekly: '每週', mod_monthly: '每月', btn_today: '今天', btn_carryover_all: '全部順延明天',
+          ph_add_task: '新增任務...', ph_add_weekly: '新增本週目標...', ph_add_monthly: '新增本月目標...', btn_add: '新增',
+          lbl_todo_cat: '科目分類', btn_add_todocat: '+ 新增科目', ph_todocat: '科目名稱...', modal_status_title: '選擇任務進度',
+          status_done: '完成', status_half: '完成一半', status_abandoned: '不想完成了', status_todo: '未完成', sum_chart_pie: '扇形圖', sum_chart_bar: '柱狀圖',
+          btn_postpone: '順延', modal_postpone_title: '選擇順延日期',
+          sec_vocab: '艾賓浩斯背單字', vocab_autosync: '同步To-Do', ph_vocab_group: '詞組名稱 (如 TOEFL List 1)', btn_log_vocab: '記錄今日單字組',
+          vocab_due_today: '今日待複習詞組', vocab_all_groups: '全部單字詞組與進度', review_done: '完成複習',
+          sec_ebbinghaus_curve: '艾賓浩斯遺忘曲線圖', ebbinghaus_desc: '實線為按節點複習後的記憶留存率，虛線為無複習的自然遺忘曲線。',
+          sec_calendar: '打卡日曆', sec_subjects: '科目分佈', chart_pie: '扇形', chart_polar: '極區', chart_bar: '柱狀', ph_sub_name: '科目名稱',
+          sec_trend: '學習趨勢', range_7d: '7天', range_30d: '30天', range_6m: '半年', range_1y: '一年', sec_logs: '打卡記錄', btn_show_all: '全部',
+          sec_rewards: '學習獎勵機制', btn_add_reward: '+ 新增', ph_reward_title: '獎勵內容...', redeem: '領取', redeemed: '已領取',
+          sec_appearance: '外觀主題與語言', lbl_theme: '外觀主題', lbl_lang: '語言',
+          sec_gh_sync: 'GitHub 雲端同步', gh_sync_desc: '適用於 GitHub Pages 靜態網站：每位朋友在本機獨立儲存數據；填寫自己的 GitHub Token (需勾選 gist 權限) 即可跨手機與電腦同步。',
+          ph_gh_token: 'GitHub Personal Access Token (ghp_...)', ph_gh_gist: 'Gist ID（首次上傳自動建立）', btn_gh_push: '上傳同步', btn_gh_pull: '雲端拉取',
+          settings_title: '數據管理與備份', btn_copy_code: '複製同步碼（快速傳給另一台設備）', btn_paste_code: '貼上同步碼恢復數據',
+          btn_export: '匯出 JSON 備份', btn_import: '匯入 JSON 備份', btn_reset_all: '清空所有數據',
+          msg_confirm_reset: '確定要清空所有數據嗎？', btn_cancel: '取消', btn_confirm: '確認',
+          nav_todo: 'To-Do', nav_vocab: '單字', nav_home: '主頁', nav_stats: '統計', nav_settings: '設置',
+          modal_checkin_title: '記錄學習打卡', lbl_date: '日期', lbl_duration: '時長（分鐘）', lbl_subject: '學習科目', lbl_note: '學習筆記（選填）', btn_complete_checkin: '完成打卡',
+          summary_title: 'Study Nini 學習總結', sum_weekly: '星期總結', sum_monthly: '月度總結', sum_yearly: '年度總結',
+          btn_login: '登入', btn_register: '註冊新帳號', btn_logout: '登出', sec_account: '雲端帳號與永久同步',
+          sb_desc_out: '登入或註冊帳號後，你的所有打卡、To-Do、單字與設定會自動永久儲存在雲端，換手機登入即可恢復。',
+          btn_login_register: '登入 / 註冊帳號', btn_sync_now: '立即同步雲端', btn_pull_now: '從雲端恢復',
+          sb_cfg_toggle: 'Supabase 連線設定（站長/測試用）', modal_auth_title: 'Study Nini 雲端帳號',
+          lbl_username: '帳號名 / 暱稱', lbl_password: '密碼（至少 6 位）',
+          weekdays: ['一', '二', '三', '四', '五', '六', '日']
+        },
+        'en': {
+          btn_summary: 'Summary', btn_checkin: 'Log', sec_countdown: 'Exam Countdown', btn_add_exam: '+ Add', btn_save: 'Save',
+          kpi_streak: 'Streak', kpi_total_days: 'Days', kpi_today_mins: 'Today', kpi_total_hours: 'Total',
+          unit_days: 'd', unit_mins: 'm', unit_hours: 'h',
+          sec_timer: 'Focus Timer', timer_countdown: 'Timer', timer_stopwatch: 'Stopwatch', timer_start: 'Start', timer_pause: 'Pause', timer_resume: 'Resume', timer_finish: 'Log',
+          btn_focus_mode: 'Focus View', lbl_now_time: 'CURRENT TIME', stopwatch_min_notice: 'Stopwatch requires at least 15 mins to count toward total study time',
+          btn_manage_subjects: '+ Subjects', modal_subject_mgr: 'Manage Subjects', lbl_pick_color: 'Pick Color Swatch',
+          btn_abandon: 'Give Up', btn_continue_study: 'Keep Studying', msg_break_done: 'Break is over!', msg_confirm_abandon: 'Are you sure you want to give up?',
+          sec_habits: 'Daily Habits', btn_add_habit: '+ Add', ph_habit_name: 'Habit name', habit_sleep: 'Early Sleep', sleep_target: 'Target', btn_record: 'Save',
+          sec_todo: 'To-Do List', mod_daily: 'Daily', mod_weekly: 'Weekly', mod_monthly: 'Monthly', btn_today: 'Today', btn_carryover_all: 'Move All Tomorrow',
+          ph_add_task: 'Add task...', ph_add_weekly: 'Add weekly goal...', ph_add_monthly: 'Add monthly goal...', btn_add: 'Add',
+          lbl_todo_cat: 'Subjects', btn_add_todocat: '+ Add Subject', ph_todocat: 'Subject name...', modal_status_title: 'Task Progress',
+          status_done: 'Done', status_half: 'Half Done', status_abandoned: 'Dropped', status_todo: 'Todo', sum_chart_pie: 'Pie', sum_chart_bar: 'Bar',
+          btn_postpone: 'Defer', modal_postpone_title: 'Defer to Date',
+          sec_vocab: 'Ebbinghaus Vocab', vocab_autosync: 'Sync To-Do', ph_vocab_group: 'Group name', btn_log_vocab: 'Log Word Group',
+          vocab_due_today: 'Due Today', vocab_all_groups: 'All Groups', review_done: 'Reviewed',
+          sec_ebbinghaus_curve: 'Ebbinghaus Forgetting Curve', ebbinghaus_desc: 'Solid line shows retention with spaced reviews; dashed line shows natural decay without review.',
+          sec_calendar: 'Calendar', sec_subjects: 'Subjects', chart_pie: 'Pie', chart_polar: 'Polar', chart_bar: 'Bar', ph_sub_name: 'Subject',
+          sec_trend: 'Trend', range_7d: '7D', range_30d: '30D', range_6m: '6M', range_1y: '1Y', sec_logs: 'Logs', btn_show_all: 'All',
+          sec_rewards: 'Rewards', btn_add_reward: '+ Add', ph_reward_title: 'Reward...', redeem: 'Redeem', redeemed: 'Redeemed',
+          sec_appearance: 'Theme & Language', lbl_theme: 'Theme', lbl_lang: 'Language',
+          sec_gh_sync: 'GitHub Cloud Sync', gh_sync_desc: 'Built for GitHub Pages: each friend keeps private local data; enter your own GitHub Token (gist scope) to sync across devices.',
+          ph_gh_token: 'GitHub Personal Access Token (ghp_...)', ph_gh_gist: 'Gist ID (auto-created on first push)', btn_gh_push: 'Push Sync', btn_gh_pull: 'Pull Sync',
+          settings_title: 'Data & Backup', btn_copy_code: 'Copy Sync Code', btn_paste_code: 'Paste Sync Code',
+          btn_export: 'Export JSON', btn_import: 'Import JSON', btn_reset_all: 'Reset Data',
+          msg_confirm_reset: 'Clear all study data?', btn_cancel: 'Cancel', btn_confirm: 'Confirm',
+          nav_todo: 'To-Do', nav_vocab: 'Vocab', nav_home: 'Home', nav_stats: 'Stats', nav_settings: 'Settings',
+          modal_checkin_title: 'Log Study', lbl_date: 'Date', lbl_duration: 'Minutes', lbl_subject: 'Subject', lbl_note: 'Notes', btn_complete_checkin: 'Complete',
+          summary_title: 'Study Nini Summary', sum_weekly: 'Weekly', sum_monthly: 'Monthly', sum_yearly: 'Annual',
+          btn_login: 'Log In', btn_register: 'Sign Up', btn_logout: 'Log Out', sec_account: 'Cloud Account & Sync',
+          sb_desc_out: 'Sign in or register to permanently save all your logs, To-Dos, vocab, and settings in the cloud across devices.',
+          btn_login_register: 'Log In / Sign Up', btn_sync_now: 'Sync Now', btn_pull_now: 'Restore Cloud',
+          sb_cfg_toggle: 'Supabase Config (Admin / Test)', modal_auth_title: 'Study Nini Cloud Account',
+          lbl_username: 'Username / Nickname', lbl_password: 'Password (min 6 chars)',
+          weekdays: ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+        },
+        'ja': {
+          btn_summary: 'まとめ', btn_checkin: '記録', sec_countdown: '試験カウントダウン', btn_add_exam: '+ 追加', btn_save: '保存',
+          kpi_streak: '連続', kpi_total_days: '累計日数', kpi_today_mins: '今日', kpi_total_hours: '累計',
+          unit_days: '日', unit_mins: '分', unit_hours: '時間',
+          sec_timer: '集中タイマー', timer_countdown: 'タイマー', timer_stopwatch: '計測', timer_start: '開始', timer_pause: '一時停止', timer_resume: '再開', timer_finish: '記録',
+          btn_focus_mode: '集中画面', lbl_now_time: '現在時刻', stopwatch_min_notice: '計測モードは15分以上で累計時間に加算されます',
+          btn_manage_subjects: '+ 科目管理', modal_subject_mgr: '学習科目の管理', lbl_pick_color: 'カラー見本を選択',
+          btn_abandon: '諦める', btn_continue_study: '学習を続ける', msg_break_done: '休憩終了です！', msg_confirm_abandon: '本当に諦めますか？',
+          sec_habits: '毎日の習慣', btn_add_habit: '+ 追加', ph_habit_name: '習慣名', habit_sleep: '早寝記録', sleep_target: '目標', btn_record: '記録',
+          sec_todo: 'To-Do リスト', mod_daily: '毎日', mod_weekly: '毎週', mod_monthly: '毎月', btn_today: '今日', btn_carryover_all: '全て翌日へ',
+          ph_add_task: 'タスクを追加...', ph_add_weekly: '今週の目標...', ph_add_monthly: '今月の目標...', btn_add: '追加',
+          lbl_todo_cat: '科目分類', btn_add_todocat: '+ 科目追加', ph_todocat: '科目名...', modal_status_title: '進捗を選択',
+          status_done: '完了', status_half: '半分完了', status_abandoned: 'やめる', status_todo: '未着手', sum_chart_pie: '円グラフ', sum_chart_bar: '棒グラフ',
+          btn_postpone: '延期', modal_postpone_title: '延期先を選択',
+          sec_vocab: 'エビングハウス単語', vocab_autosync: 'To-Do連携', ph_vocab_group: 'グループ名', btn_log_vocab: '単語グループ登録',
+          vocab_due_today: '今日の復習', vocab_all_groups: '全グループ', review_done: '完了',
+          sec_ebbinghaus_curve: 'エビングハウス忘却曲線', ebbinghaus_desc: '実線は復習による記憶定着率、破線は復習なしの場合の忘却曲線です。',
+          sec_calendar: 'カレンダー', sec_subjects: '科目分布', chart_pie: '円', chart_polar: '鶏頭', chart_bar: '棒', ph_sub_name: '科目名',
+          sec_trend: '学習推移', range_7d: '7日', range_30d: '30日', range_6m: '半年', range_1y: '1年', sec_logs: '記録一覧', btn_show_all: '全て',
+          sec_rewards: 'ご褒美', btn_add_reward: '+ 追加', ph_reward_title: 'ご褒美...', redeem: '受取', redeemed: '受取済',
+          sec_appearance: 'テーマと言語', lbl_theme: 'テーマ', lbl_lang: '言語',
+          sec_gh_sync: 'GitHub クラウド同期', gh_sync_desc: 'GitHub Pages向け：各端末で独立保存され、GitHub Token（gist権限）を設定すると別端末と同期できます。',
+          ph_gh_token: 'GitHub Personal Access Token (ghp_...)', ph_gh_gist: 'Gist ID（初回アップロード時に自動作成）', btn_gh_push: '同期保存', btn_gh_pull: '同期読込',
+          settings_title: 'データ管理', btn_copy_code: '同期コードをコピー', btn_paste_code: '同期コードから復元',
+          btn_export: 'JSON出力', btn_import: 'JSON読込', btn_reset_all: '全削除',
+          msg_confirm_reset: '全データを削除しますか？', btn_cancel: 'キャンセル', btn_confirm: '確認',
+          nav_todo: 'To-Do', nav_vocab: '単語', nav_home: 'ホーム', nav_stats: '統計', nav_settings: '設定',
+          modal_checkin_title: '学習を記録', lbl_date: '日付', lbl_duration: '時間（分）', lbl_subject: '科目', lbl_note: 'メモ', btn_complete_checkin: '完了',
+          summary_title: 'Study Nini まとめ', sum_weekly: '週間', sum_monthly: '月間', sum_yearly: '年間',
+          btn_login: 'ログイン', btn_register: '新規登録', btn_logout: 'ログアウト', sec_account: 'クラウドアカウント同期',
+          sb_desc_out: 'ログインまたは新規登録すると、学習記録やTo-Do・単語がクラウドに永久保存され、機種変更後も復元できます。',
+          btn_login_register: 'ログイン / 新規登録', btn_sync_now: '今すぐ同期', btn_pull_now: 'クラウド復元',
+          sb_cfg_toggle: 'Supabase 接続設定（管理者用）', modal_auth_title: 'Study Nini クラウドアカウント',
+          lbl_username: 'ユーザー名', lbl_password: 'パスワード（6文字以上）',
+          weekdays: ['月', '火', '水', '木', '金', '土', '日']
+        }
+      };
+
+      function formatDateObj(dt) { return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`; }
+      function getTodayStr() { return formatDateObj(new Date()); }
+      function dateStrOffset(baseStr, offset) {
+        const [y, m, d] = baseStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d); dt.setDate(dt.getDate() + offset);
+        return formatDateObj(dt);
+      }
+
+      const DEFAULT_STATE = () => ({
+        lang: 'zh-Hant', theme: 'bigbang', vocabAutoSync: true,
+        subjects: [
+          { id: 'sub_toefl', name: 'TOEFL', color: '#ffd100' },
+          { id: 'sub_math', name: 'EJU 數學', color: '#e52521' },
+          { id: 'sub_phys', name: 'EJU 物理', color: '#0066ff' },
+          { id: 'sub_chem', name: 'EJU 化學', color: '#ffffff' }
+        ],
+        exams: [
+          { id: 'ex_toefl', name: 'TOEFL', date: dateStrOffset(getTodayStr(), 45) },
+          { id: 'ex_eju', name: 'EJU', date: dateStrOffset(getTodayStr(), 180) }
+        ],
+        rewards: [
+          { id: 'rw_1', title: '買一杯喜歡的飲料 / 奶茶', targetHours: 5, redeemed: false },
+          { id: 'rw_2', title: '看一場電影或買一張專輯', targetHours: 20, redeemed: false }
+        ],
+        todoCategories: ['TOEFL', 'EJU 數學', 'EJU 物理', 'EJU 化學', '通用'],
+        checkins: [], tasks: [], weeklyTasks: [], monthlyTasks: [], vocabGroups: [],
+        habits: [
+          { id: 'hab_bfast', name: '吃早飯', logs: {} },
+          { id: 'hab_water', name: '喝水 1500ml', logs: {} },
+          { id: 'hab_supp', name: '吃營養品', logs: {} }
+        ],
+        sleepTarget: '23:00', sleepLogs: {}
+      });
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return { ...DEFAULT_STATE(), ...JSON.parse(raw) };
+        } catch (e) {}
+        return DEFAULT_STATE();
+      }
+      let state = loadState();
+      let sbClient = null, sbUser = null, sbSyncTimer = null;
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (sbClient && sbUser) {
+          clearTimeout(sbSyncTimer);
+          sbSyncTimer = setTimeout(() => { pushToSupabase(true); }, 900);
+        }
+      }
+
+      function loadGhSync() {
+        try { return JSON.parse(localStorage.getItem(GH_SYNC_KEY) || '{}'); } catch { return {}; }
+      }
+      function saveGhSync(obj) {
+        try { localStorage.setItem(GH_SYNC_KEY, JSON.stringify(obj)); } catch {}
+      }
+
+      let activeTab = 'home';
+      let timerMode = 'countdown', timerPresetMins = 25, timerSec = 25 * 60, timerInterval = null, timerRunning = false;
+      let activeTodoMod = 'daily', selectedTodoDate = getTodayStr(), dailyStripStart = getTodayStr();
+      let selectedWeekKey = '', selectedMonthKey = getTodayStr().slice(0, 7);
+      let subjectChartType = 'doughnut', trendRange = '7d', selectedCalDate = null, summaryTab = 'weekly', summaryChartType = 'doughnut';
+      let postponingTarget = null, statusTarget = null, activeExamOverlayId = null;
+      const now = new Date();
+      let calYear = now.getFullYear(), calMonth = now.getMonth();
+      let subjectChartObj = null, trendChartObj = null, ebbinghausChartObj = null, summaryChartObj = null;
+
+      function getWeekMonday(ds) {
+        const [y, m, d] = ds.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7));
+        return formatDateObj(dt);
+      }
+      selectedWeekKey = getWeekMonday(getTodayStr());
+
+      function t(k) { return (I18N[state.lang] && I18N[state.lang][k]) || I18N['zh-Hant'][k] || k; }
+      function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      function showToast(msg) {
+        const c = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg theme-accent-btn text-center';
+        el.textContent = msg; c.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 200); }, 2400);
+      }
+
+      function applyThemeAndLang() {
+        if (!THEMES[state.theme]) state.theme = 'bigbang';
+        const th = THEMES[state.theme];
+        const root = document.documentElement;
+        Object.entries(th.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+        const mtc = document.getElementById('meta-theme-color');
+        if (mtc && th.vars['--bg-page']) mtc.setAttribute('content', th.vars['--bg-page']);
+        document.querySelectorAll('.made-stripes').forEach(el => { el.style.background = th.stripeBg; });
+        document.getElementById('theme-select').value = state.theme;
+        document.getElementById('lang-select').value = state.lang;
+        document.getElementById('vocab-autosync-chk').checked = state.vocabAutoSync;
+        document.getElementById('sleep-target-input').value = state.sleepTarget || '23:00';
+
+        document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.placeholder = t(el.dataset.i18nPlaceholder));
+
+        const zc = th.zoneColors, pal = th.subjectPalette;
+        document.querySelectorAll('.zone-card').forEach((card, idx) => {
+          const col = zc[(Number(card.dataset.zone) + idx) % zc.length];
+          card.style.borderTopColor = col;
+          const icon = card.querySelector('.zone-icon');
+          if (icon) icon.style.color = col;
+        });
+        document.querySelectorAll('.kpi-icon-box').forEach((box, idx) => {
+          const col = pal[idx % pal.length];
+          box.style.color = col; box.style.borderColor = col + '55'; box.style.backgroundColor = col + '22';
+        });
+        state.subjects.forEach((sub, idx) => { if (!sub.customColor) sub.color = pal[idx % pal.length]; });
+      }
+
+      function computeStats() {
+        const todayStr = getTodayStr(), dateMap = {}; let totalMins = 0;
+        state.checkins.forEach(c => { const m = Number(c.duration)||0; totalMins += m; dateMap[c.date] = (dateMap[c.date]||0) + m; });
+        let streak = 0; const d = new Date();
+        if (!dateMap[todayStr]) d.setDate(d.getDate() - 1);
+        while (dateMap[formatDateObj(d)] > 0) { streak++; d.setDate(d.getDate() - 1); }
+        return { streak, uniqueDays: Object.keys(dateMap).length, todayMins: dateMap[todayStr]||0, totalMins, totalHours: (totalMins/60).toFixed(1), dateMap };
+      }
+
+      function renderHeaderAndKPIs() {
+        const d = new Date();
+        document.getElementById('header-date').textContent = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+        const st = computeStats();
+        document.getElementById('stat-streak').textContent = st.streak;
+        document.getElementById('stat-total-days').textContent = st.uniqueDays;
+        document.getElementById('stat-today-mins').textContent = st.todayMins;
+        document.getElementById('stat-total-hours').textContent = st.totalHours;
+      }
+
+      function renderExams() {
+        const today = new Date(getTodayStr());
+        document.getElementById('exam-countdown-list').innerHTML = state.exams.map(ex => {
+          const diff = Math.ceil((new Date(ex.date) - today) / 86400000);
+          const badge = diff > 0 ? `D-${diff}` : diff === 0 ? 'D-DAY' : `D+${Math.abs(diff)}`;
+          return `
+            <div data-open-exam="${ex.id}" class="p-2.5 rounded-xl theme-soft flex items-center justify-between gap-1.5 cursor-pointer">
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">${escapeHtml(ex.name)}</p>
+                <p class="text-[10px] theme-muted tabular-nums">${ex.date}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold theme-badge tabular-nums">${badge}</span>
+                <button type="button" data-del-exam="${ex.id}" class="px-1 text-xs theme-muted cursor-pointer">×</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function syncVocabToTodo() {
+        if (!state.vocabAutoSync) return;
+        const today = getTodayStr();
+        state.vocabGroups.forEach(g => {
+          EBBINGHAUS_DAYS.forEach(dayOffset => {
+            if (dateStrOffset(g.dateLearned, dayOffset) === today && !(g.reviewedDays||[]).includes(dayOffset)) {
+              const tid = `vtask_${g.id}_${dayOffset}`;
+              if (!state.tasks.some(tk => tk.id === tid)) {
+                state.tasks.unshift({ id: tid, title: `📖 ${g.name} (${g.count} · D+${dayOffset})`, date: today, status: 'todo', vocabRef: { groupId: g.id, dayOffset } });
+              }
+            }
+          });
+        });
+      }
+
+      function getRelDay(ds) {
+        const diff = Math.round((new Date(ds) - new Date(getTodayStr())) / 86400000);
+        if (state.lang === 'en') return diff===0?'Today':diff===1?'Tmr':`${diff>=0?'+':''}${diff}d`;
+        if (state.lang === 'ja') return diff===0?'今日':diff===1?'明日':`${diff>=0?'+':''}${diff}日`;
+        return diff===0?'今天':diff===1?'明天':`${diff>0?'+':''}${diff}天`;
+      }
+
+      function getTaskBoxHtml(status) {
+        if (status === 'done') return `<span class="w-5 h-5 rounded-md theme-accent-btn flex items-center justify-center text-[11px] font-extrabold shrink-0">✓</span>`;
+        if (status === 'half') return `<span class="w-5 h-5 rounded-md border border-[var(--accent)] overflow-hidden relative flex items-center justify-center shrink-0"><span class="absolute bottom-0 left-0 right-0 h-1/2" style="background:var(--accent)"></span></span>`;
+        if (status === 'abandoned') return `<span class="w-5 h-5 rounded-md border border-[var(--border-color)] flex items-center justify-center text-[10px] theme-muted shrink-0">✕</span>`;
+        return `<span class="w-5 h-5 rounded-md border border-[var(--border-color)] flex items-center justify-center shrink-0"></span>`;
+      }
+
+      function renderTaskRowHtml(tk, scope) {
+        const isDone = tk.status === 'done' || tk.status === 'abandoned';
+        const statusBadge = tk.status === 'half' ? `<span class="text-[10px] font-bold theme-accent-text shrink-0">${t('status_half')}</span>`
+          : tk.status === 'abandoned' ? `<span class="text-[10px] theme-muted shrink-0">${t('status_abandoned')}</span>` : '';
+        return `
+          <li class="p-2.5 rounded-xl theme-soft flex items-center justify-between gap-2">
+            <button type="button" data-open-status="${scope}:${tk.id}" class="flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer">
+              ${getTaskBoxHtml(tk.status)}
+              <span class="text-xs flex-1 min-w-0 truncate ${isDone?'line-through theme-muted':'font-medium'}">${escapeHtml(tk.title)}</span>
+            </button>
+            <div class="flex items-center gap-1 shrink-0">
+              ${statusBadge}
+              <button type="button" data-edit-task="${scope}:${tk.id}" class="px-1.5 py-1 text-xs theme-muted cursor-pointer">✎</button>
+              ${!isDone ? `<button type="button" data-carry-task="${scope}:${tk.id}" class="px-2 py-1 rounded-lg text-[11px] font-bold theme-badge cursor-pointer whitespace-nowrap">${t('btn_postpone')}</button>` : ''}
+              <button type="button" data-del-task="${scope}:${tk.id}" class="px-1 text-sm theme-muted cursor-pointer">×</button>
+            </div>
+          </li>`;
+      }
+
+      function renderGroupedTaskList(tasks, scope, emptyMsg) {
+        if (!tasks.length) return `<p class="text-center py-4 text-xs theme-muted">${emptyMsg}</p>`;
+        const groups = {};
+        tasks.forEach(tk => {
+          const cat = tk.category || '通用';
+          if (!groups[cat]) groups[cat] = [];
+          groups[cat].push(tk);
+        });
+        return Object.entries(groups).map(([cat, list]) => `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-[11px] font-bold theme-accent-text">${escapeHtml(cat)}</span>
+              <span class="text-[10px] theme-muted tabular-nums">${list.filter(x=>x.status==='done').length}/${list.length}</span>
+            </div>
+            <ul class="space-y-1.5">${list.map(tk => renderTaskRowHtml(tk, scope)).join('')}</ul>
+          </div>`).join('');
+      }
+
+      function renderTodoCategories() {
+        if (!state.todoCategories || !state.todoCategories.length) {
+          state.todoCategories = ['TOEFL', 'EJU 數學', 'EJU 物理', 'EJU 化學', '通用'];
+        }
+        const opts = state.todoCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        ['new-task-cat', 'new-weekly-cat', 'new-monthly-cat'].forEach(id => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = opts;
+          if (prev && state.todoCategories.includes(prev)) sel.value = prev;
+        });
+        document.getElementById('todo-cat-pills').innerHTML = state.todoCategories.map(c => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold theme-card">
+            <span>${escapeHtml(c)}</span>
+            ${state.todoCategories.length > 1 ? `<button type="button" data-del-todocat="${escapeHtml(c)}" class="theme-muted cursor-pointer ml-0.5">×</button>` : ''}
+          </span>`).join('');
+      }
+
+      function renderTasks() {
+        syncVocabToTodo();
+        renderTodoCategories();
+        document.getElementById('todo-panel-daily').classList.toggle('hidden', activeTodoMod !== 'daily');
+        document.getElementById('todo-panel-weekly').classList.toggle('hidden', activeTodoMod !== 'weekly');
+        document.getElementById('todo-panel-monthly').classList.toggle('hidden', activeTodoMod !== 'monthly');
+
+        document.getElementById('todo-date-picker').value = selectedTodoDate;
+        const countMap = {};
+        state.tasks.forEach(tk => {
+          if (!countMap[tk.date]) countMap[tk.date] = { total: 0, done: 0 };
+          countMap[tk.date].total++; if (tk.status === 'done') countMap[tk.date].done++;
+        });
+        let stripHtml = '';
+        for (let i = 0; i < 7; i++) {
+          const ds = dateStrOffset(dailyStripStart, i);
+          const info = countMap[ds];
+          const isSel = ds === selectedTodoDate;
+          stripHtml += `
+            <button type="button" data-pick-tododate="${ds}" class="py-1.5 px-0.5 rounded-xl text-center cursor-pointer ${isSel?'theme-accent-btn font-bold':'theme-soft'}">
+              <div class="text-[9px] truncate">${getRelDay(ds)}</div>
+              <div class="text-[10px] font-bold tabular-nums mt-0.5">${ds.slice(5).replace('-','/')}</div>
+              <div class="text-[9px] tabular-nums opacity-80">${info?`${info.done}/${info.total}`:'-'}</div>
+            </button>`;
+        }
+        document.getElementById('daily-7day-strip').innerHTML = stripHtml;
+
+        const dayTasks = state.tasks.filter(tk => tk.date === selectedTodoDate);
+        const doneCount = dayTasks.filter(tk => tk.status === 'done').length;
+        document.getElementById('task-progress-text').textContent = `${doneCount}/${dayTasks.length}`;
+        document.getElementById('task-progress-bar').style.width = `${dayTasks.length ? Math.round((doneCount/dayTasks.length)*100) : 0}%`;
+        document.getElementById('task-list').innerHTML = renderGroupedTaskList(dayTasks, 'daily', `${selectedTodoDate} · 暫無任務`);
+
+        document.getElementById('weekly-label').textContent = `${selectedWeekKey.slice(5)} ~ ${dateStrOffset(selectedWeekKey,6).slice(5)}`;
+        const wTasks = (state.weeklyTasks||[]).filter(tk => tk.weekKey === selectedWeekKey);
+        document.getElementById('weekly-task-list').innerHTML = renderGroupedTaskList(wTasks, 'weekly', '本週暫無目標');
+
+        document.getElementById('monthly-label').textContent = selectedMonthKey;
+        const mTasks = (state.monthlyTasks||[]).filter(tk => tk.monthKey === selectedMonthKey);
+        document.getElementById('monthly-task-list').innerHTML = renderGroupedTaskList(mTasks, 'monthly', '本月暫無目標');
+      }
+
+      function renderEbbinghausChart() {
+        const canvas = document.getElementById('ebbinghaus-chart');
+        if (!canvas || activeTab !== 'vocab') return;
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim();
+        const labels = ['D0', 'D1', 'D2', 'D4', 'D7', 'D15', 'D30'];
+        const naturalDecay = [100, 34, 28, 24, 21, 18, 15];
+        const spacedReview = [100, 92, 94, 95, 96, 97, 98];
+        if (ebbinghausChartObj) ebbinghausChartObj.destroy();
+        ebbinghausChartObj = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: state.lang === 'en' ? 'With Review' : state.lang === 'ja' ? '復習あり' : '科學複習',
+                data: spacedReview,
+                borderColor: accent,
+                backgroundColor: accent + '22',
+                borderWidth: 2.5,
+                tension: 0.35,
+                fill: true,
+                pointRadius: 3.5,
+                pointBackgroundColor: accent
+              },
+              {
+                label: state.lang === 'en' ? 'No Review' : state.lang === 'ja' ? '復習なし' : '無複習遺忘',
+                data: naturalDecay,
+                borderColor: muted,
+                borderWidth: 1.8,
+                borderDash: [5, 4],
+                tension: 0.38,
+                fill: false,
+                pointRadius: 2.5,
+                pointBackgroundColor: muted
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: muted, boxWidth: 12, font: { size: 10 } }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: muted, font: { size: 10 } } },
+              y: {
+                min: 0, max: 105,
+                grid: { color: 'rgba(148,163,184,0.14)' },
+                ticks: { color: muted, font: { size: 9 }, callback: v => v + '%' }
+              }
+            }
+          }
+        });
+      }
+
+      function renderVocab() {
+        const today = getTodayStr(), due = [];
+        state.vocabGroups.forEach(g => {
+          EBBINGHAUS_DAYS.forEach(d => {
+            const dd = dateStrOffset(g.dateLearned, d);
+            if (dd <= today && !(g.reviewedDays||[]).includes(d)) due.push({ group: g, dayOffset: d, dueDate: dd });
+          });
+        });
+        document.getElementById('vocab-due-count').textContent = due.length;
+        document.getElementById('vocab-due-list').innerHTML = due.length
+          ? due.map(it => `
+              <div class="p-2.5 rounded-xl theme-soft flex items-center justify-between gap-2">
+                <div class="min-w-0"><p class="text-xs font-bold truncate">${escapeHtml(it.group.name)} (${it.group.count})</p><p class="text-[11px] theme-muted">D+${it.dayOffset} · ${it.dueDate}</p></div>
+                <button type="button" data-vocab-done="${it.group.id}:${it.dayOffset}" class="px-3 py-1.5 rounded-lg text-xs font-bold theme-accent-btn cursor-pointer">${t('review_done')}</button>
+              </div>`).join('')
+          : `<p class="text-xs theme-muted py-2">今日複習已完成</p>`;
+        document.getElementById('vocab-all-list').innerHTML = state.vocabGroups.map(g => `
+          <div class="p-2 rounded-lg theme-soft flex justify-between text-xs">
+            <span class="truncate">${escapeHtml(g.name)} (${g.count}) · ${g.dateLearned}</span>
+            <span class="theme-accent-text font-bold">${(g.reviewedDays||[]).length}/${EBBINGHAUS_DAYS.length}</span>
+          </div>`).join('');
+        renderEbbinghausChart();
+      }
+
+      function timeToMins(hhmm) { const [h, m] = hhmm.split(':').map(Number); return (h < 6 ? h + 24 : h) * 60 + m; }
+      function renderHabits() {
+        const today = getTodayStr(), actual = state.sleepLogs[today] || '';
+        document.getElementById('sleep-actual-input').value = actual;
+        if (actual) {
+          const diff = timeToMins(actual) - timeToMins(state.sleepTarget);
+          document.getElementById('sleep-feedback').textContent = diff <= 0
+            ? `✨ 提前 ${Math.abs(diff)} 分鐘入睡！作息很棒。`
+            : `⏰ 比目標晚 ${diff} 分鐘，建議睡前減少滑手機。`;
+        } else {
+          document.getElementById('sleep-feedback').textContent = `目標 ${state.sleepTarget}`;
+        }
+        document.getElementById('habits-list').innerHTML = state.habits.map(h => {
+          const done = !!(h.logs && h.logs[today]);
+          return `
+            <div class="p-2.5 rounded-xl theme-soft flex items-center justify-between gap-1.5">
+              <button type="button" data-toggle-habit="${h.id}" class="flex items-center gap-2 text-xs font-semibold flex-1 text-left cursor-pointer">
+                <span class="w-4 h-4 rounded flex items-center justify-center ${done?'theme-accent-btn':'border border-[var(--border-color)]'}">${done?'✓':''}</span>
+                <span class="truncate">${escapeHtml(h.name)}</span>
+              </button>
+              <button type="button" data-del-habit="${h.id}" class="text-xs theme-muted cursor-pointer">×</button>
+            </div>`;
+        }).join('');
+      }
+
+      function renderRewards() {
+        const hours = computeStats().totalMins / 60;
+        document.getElementById('rewards-list').innerHTML = state.rewards.map(rw => {
+          const pct = Math.min(100, Math.round((hours / rw.targetHours) * 100));
+          return `
+            <div class="p-3 rounded-xl theme-soft space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0"><p class="text-xs font-bold truncate">${escapeHtml(rw.title)}</p><p class="text-[11px] theme-muted tabular-nums">${hours.toFixed(1)} / ${rw.targetHours}h</p></div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${rw.redeemed ? `<span class="text-[11px] font-bold text-emerald-400">${t('redeemed')}</span>` : hours>=rw.targetHours ? `<button type="button" data-redeem-rw="${rw.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold theme-accent-btn cursor-pointer">${t('redeem')}</button>` : `<span class="text-xs theme-muted">${pct}%</span>`}
+                  <button type="button" data-del-rw="${rw.id}" class="text-xs theme-muted cursor-pointer">×</button>
+                </div>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-black/20 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:var(--accent)"></div></div>
+            </div>`;
+        }).join('');
+      }
+
+      const EXTRA_SWATCHES = ['#ffd100', '#e52521', '#0066ff', '#00b86b', '#ec4899', '#8b5cf6', '#ff6b00', '#00bbf9', '#2dd4bf', '#ffffff', '#71717a', '#18181b'];
+      let pickedNewSubColor = '';
+
+      function getSwatchesList() {
+        const pal = (THEMES[state.theme] && THEMES[state.theme].subjectPalette) || [];
+        return [...new Set([...pal, ...EXTRA_SWATCHES])].slice(0, 12);
+      }
+
+      function renderColorSwatches(containerId) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const swatches = getSwatchesList();
+        if (!pickedNewSubColor || !swatches.includes(pickedNewSubColor)) pickedNewSubColor = swatches[0];
+        el.innerHTML = swatches.map(col => {
+          const active = col === pickedNewSubColor;
+          return `<button type="button" data-pick-subcolor="${col}" class="w-6 h-6 rounded-full cursor-pointer transition-transform ${active?'scale-110 ring-2 ring-[var(--text-main)] ring-offset-2 ring-offset-[var(--bg-soft)]':''}" style="background:${col};border:1px solid var(--border-color)"></button>`;
+        }).join('');
+      }
+
+      function renderSubjectMgrModal() {
+        renderColorSwatches('mgr-sub-swatches');
+        document.getElementById('mgr-subjects-list').innerHTML = state.subjects.map(s => `
+          <div class="p-2.5 rounded-xl theme-soft flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-[var(--border-color)]" style="background:${s.color}"></span>
+              <span class="text-xs font-bold truncate">${escapeHtml(s.name)}</span>
+            </div>
+            ${state.subjects.length > 1 ? `<button type="button" data-del-subject="${s.id}" class="px-2 py-1 rounded-lg text-xs theme-muted hover:text-rose-400 cursor-pointer">×</button>` : ''}
+          </div>`).join('');
+      }
+
+      function renderSubjectsAndCharts() {
+        if (!state.subjects.length) state.subjects = DEFAULT_STATE().subjects;
+        const tSel = document.getElementById('timer-subject-select'), mSel = document.getElementById('checkin-subject');
+        const opts = state.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+        const pt = tSel.value, pm = mSel.value;
+        mSel.innerHTML = opts;
+        const activeSubId = (pt && state.subjects.some(s => s.id === pt)) ? pt : state.subjects[0].id;
+        tSel.value = activeSubId;
+        if (pm && state.subjects.some(s => s.id === pm)) mSel.value = pm;
+
+        // Theme-styled Subject Pills in Home Timer
+        document.getElementById('timer-subject-pills').innerHTML = state.subjects.map(s => {
+          const isSel = s.id === activeSubId;
+          return `
+            <button type="button" data-pick-timersub="${s.id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${isSel ? 'theme-accent-btn shadow-sm' : 'theme-soft'}">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15" style="background:${s.color}"></span>
+              <span>${escapeHtml(s.name)}</span>
+            </button>`;
+        }).join('');
+
+        renderColorSwatches('stats-sub-swatches');
+        renderSubjectMgrModal();
+
+        const minsBySub = {}; let total = 0;
+        state.checkins.forEach(c => { const m = Number(c.duration)||0; minsBySub[c.subjectId] = (minsBySub[c.subjectId]||0) + m; total += m; });
+        document.getElementById('subject-breakdown').innerHTML = state.subjects.map(s => {
+          const m = minsBySub[s.id]||0, pct = total>0 ? Math.round((m/total)*100) : 0;
+          return `
+            <div class="flex items-center justify-between text-xs gap-2">
+              <span class="flex items-center gap-2 font-semibold min-w-0 truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span><span class="truncate">${escapeHtml(s.name)}</span></span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="theme-muted tabular-nums">${m}m (${pct}%)</span>
+                ${state.subjects.length > 1 ? `<button type="button" data-del-subject="${s.id}" class="text-xs theme-muted cursor-pointer px-1">×</button>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+
+        if (activeTab !== 'stats') return;
+        const ctx1 = document.getElementById('subject-chart').getContext('2d');
+        const data1 = state.subjects.map(s => minsBySub[s.id]||0);
+        const hasD = data1.some(v => v > 0);
+        if (subjectChartObj) subjectChartObj.destroy();
+        subjectChartObj = new Chart(ctx1, {
+          type: subjectChartType,
+          data: { labels: hasD ? state.subjects.map(s=>s.name) : ['No Data'], datasets: [{ data: hasD ? data1 : [1], backgroundColor: hasD ? state.subjects.map(s=>s.color) : ['rgba(148,163,184,0.25)'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: subjectChartType !== 'bar', position: 'bottom', labels: { color: getComputedStyle(document.documentElement).getPropertyValue('--text-muted'), boxWidth: 10, font: { size: 10 } } } } }
+        });
+
+        const st = computeStats(), today = new Date(), labels = [], data2 = [];
+        if (trendRange === '7d' || trendRange === '30d') {
+          const days = trendRange === '7d' ? 7 : 30;
+          for (let i = days - 1; i >= 0; i--) { const d = new Date(today); d.setDate(today.getDate()-i); labels.push(`${d.getMonth()+1}/${d.getDate()}`); data2.push(st.dateMap[formatDateObj(d)]||0); }
+        } else {
+          const mos = trendRange === '6m' ? 6 : 12;
+          for (let i = mos - 1; i >= 0; i--) { const d = new Date(today.getFullYear(), today.getMonth()-i, 1); const p = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; labels.push(p.slice(2)); let s=0; Object.entries(st.dateMap).forEach(([k,v])=>{if(k.startsWith(p))s+=v;}); data2.push(s); }
+        }
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim();
+        const ctx2 = document.getElementById('trend-chart').getContext('2d');
+        if (trendChartObj) trendChartObj.destroy();
+        trendChartObj = new Chart(ctx2, {
+          type: trendRange === '30d' ? 'line' : 'bar',
+          data: { labels, datasets: [{ data: data2, backgroundColor: accent, borderColor: accent, borderRadius: 4 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: muted, font: { size: 9 } } }, y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { color: muted, font: { size: 9 } } } } }
+        });
+      }
+
+      function renderCalendarAndLogs() {
+        const st = computeStats(), todayStr = getTodayStr();
+        document.getElementById('cal-month-label').textContent = `${calYear}-${String(calMonth+1).padStart(2,'0')}`;
+        document.getElementById('cal-weekdays').innerHTML = t('weekdays').map(w=>`<div>${w}</div>`).join('');
+        const firstDay = new Date(calYear, calMonth, 1), daysInM = new Date(calYear, calMonth+1, 0).getDate(), off = (firstDay.getDay()+6)%7;
+        let html = '';
+        for (let i=0; i<off; i++) html += `<div></div>`;
+        for (let d=1; d<=daysInM; d++) {
+          const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          const m = st.dateMap[ds]||0;
+          let bg = 'var(--cal-0)', color = 'var(--text-main)';
+          if (m>0 && m<45) bg='var(--cal-1)'; else if (m>=45 && m<120) bg='var(--cal-2)'; else if (m>=120) { bg='var(--cal-3)'; color='var(--cal-text-hi)'; }
+          const ring = ds === selectedCalDate ? 'ring-2 ring-[var(--accent)]' : ds === todayStr ? 'ring-1 ring-[var(--accent-2)]' : '';
+          html += `<button type="button" data-cal-date="${ds}" style="background:${bg};color:${color};border:1px solid var(--border-color)" class="h-11 rounded-xl flex flex-col items-center justify-center text-[11px] font-bold cursor-pointer ${ring}"><span>${d}</span><span class="text-[9px] opacity-85">${m>0?(m>=60?`${(m/60).toFixed(1)}h`:`${m}m`):'-'}</span></button>`;
+        }
+        document.getElementById('calendar-grid').innerHTML = html;
+        document.getElementById('selected-day-summary').textContent = selectedCalDate ? `${selectedCalDate}: ${st.dateMap[selectedCalDate]||0} ${t('unit_mins')}` : '';
+
+        let logs = [...state.checkins].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+        if (selectedCalDate) { logs = logs.filter(c=>c.date===selectedCalDate); document.getElementById('show-all-logs-btn').classList.remove('hidden'); }
+        else document.getElementById('show-all-logs-btn').classList.add('hidden');
+        const subMap = Object.fromEntries(state.subjects.map(s=>[s.id,s]));
+        document.getElementById('checkin-logs-list').innerHTML = logs.length
+          ? logs.map(c => `<div class="p-3 rounded-xl theme-soft flex justify-between items-start gap-2"><div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:${(subMap[c.subjectId]&&subMap[c.subjectId].color)||'#64748b'};color:${state.theme==='black'?'#09090b':'#ffffff'}">${escapeHtml((subMap[c.subjectId]&&subMap[c.subjectId].name)||'Study')}</span> <span class="text-xs font-bold ml-1">${c.duration}m</span> <span class="text-[10px] theme-muted ml-1">${c.date}</span>${c.note?`<p class="text-xs theme-muted mt-1">${escapeHtml(c.note)}</p>`:''}</div><button type="button" data-del-log="${c.id}" class="text-xs theme-muted cursor-pointer">×</button></div>`).join('')
+          : `<p class="text-center py-4 text-xs theme-muted">暫無打卡記錄</p>`;
+      }
+
+      function renderSummaryChart(logs) {
+        const canvas = document.getElementById('summary-chart');
+        if (!canvas) return;
+        const minsBySub = {};
+        logs.forEach(c => { minsBySub[c.subjectId] = (minsBySub[c.subjectId] || 0) + (Number(c.duration) || 0); });
+        const dataVals = state.subjects.map(s => minsBySub[s.id] || 0);
+        const hasD = dataVals.some(v => v > 0);
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim();
+        if (summaryChartObj) summaryChartObj.destroy();
+        summaryChartObj = new Chart(canvas.getContext('2d'), {
+          type: summaryChartType,
+          data: {
+            labels: hasD ? state.subjects.map(s => s.name) : ['No Data'],
+            datasets: [{
+              data: hasD ? dataVals : [1],
+              backgroundColor: hasD ? state.subjects.map(s => s.color) : ['rgba(148,163,184,0.25)'],
+              borderWidth: 0,
+              borderRadius: summaryChartType === 'bar' ? 4 : 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: summaryChartType !== 'bar',
+                position: 'bottom',
+                labels: { color: muted, boxWidth: 10, font: { size: 10 } }
+              }
+            },
+            scales: summaryChartType === 'bar' ? {
+              x: { grid: { display: false }, ticks: { color: muted, font: { size: 10 } } },
+              y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.12)' }, ticks: { color: muted, font: { size: 9 } } }
+            } : {}
+          }
+        });
+      }
+
+      function renderSummaryModal() {
+        const todayStr = getTodayStr(), today = new Date();
+        const startStr = summaryTab === 'weekly' ? dateStrOffset(todayStr, -6) : summaryTab === 'monthly' ? `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-01` : `${today.getFullYear()}-01-01`;
+        const logs = state.checkins.filter(c => c.date >= startStr && c.date <= todayStr);
+        const totalMins = logs.reduce((a,c)=>a+(Number(c.duration)||0),0);
+        const sleepEntries = Object.entries(state.sleepLogs).filter(([d])=>d>=startStr&&d<=todayStr);
+        let avgSleep = '--:--';
+        if (sleepEntries.length) {
+          const avgM = Math.round(sleepEntries.reduce((a,[,tm])=>a+timeToMins(tm),0)/sleepEntries.length);
+          avgSleep = `${String(Math.floor(avgM/60)%24).padStart(2,'0')}:${String(avgM%60).padStart(2,'0')}`;
+        }
+        document.getElementById('summary-body').innerHTML = `
+          <div class="text-xs theme-muted">${startStr} ~ ${todayStr}</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl theme-soft"><p class="text-[11px] theme-muted">${t('kpi_total_hours')}</p><p class="text-xl font-extrabold">${(totalMins/60).toFixed(1)}h</p></div>
+            <div class="p-3 rounded-xl theme-soft"><p class="text-[11px] theme-muted">${t('kpi_total_days')}</p><p class="text-xl font-extrabold">${new Set(logs.map(c=>c.date)).size}</p></div>
+            <div class="p-3 rounded-xl theme-soft"><p class="text-[11px] theme-muted">${t('habit_sleep')} (Avg)</p><p class="text-xl font-extrabold">${avgSleep}</p></div>
+            <div class="p-3 rounded-xl theme-soft"><p class="text-[11px] theme-muted">${t('sec_vocab')}</p><p class="text-xl font-extrabold">${state.vocabGroups.filter(g=>g.dateLearned>=startStr&&g.dateLearned<=todayStr).reduce((a,g)=>a+(Number(g.count)||0),0)}</p></div>
+          </div>
+          <div class="p-3 rounded-xl theme-soft space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">${t('sec_subjects')}</span>
+              <div class="flex gap-1">
+                <button type="button" data-sumchart="doughnut" class="sum-chart-btn px-2 py-1 rounded-lg text-[11px] font-bold ${summaryChartType==='doughnut'?'theme-accent-btn':'theme-card'} cursor-pointer">${t('sum_chart_pie')}</button>
+                <button type="button" data-sumchart="bar" class="sum-chart-btn px-2 py-1 rounded-lg text-[11px] font-bold ${summaryChartType==='bar'?'theme-accent-btn':'theme-card'} cursor-pointer">${t('sum_chart_bar')}</button>
+              </div>
+            </div>
+            <div class="relative h-44"><canvas id="summary-chart"></canvas></div>
+          </div>`;
+        renderSummaryChart(logs);
+      }
+
+      function renderAll() {
+        applyThemeAndLang();
+        renderHeaderAndKPIs();
+        renderExams();
+        renderTasks();
+        renderVocab();
+        renderHabits();
+        renderRewards();
+        renderSubjectsAndCharts();
+        renderCalendarAndLogs();
+        lucide.createIcons();
+      }
+
+      // Bottom Tab Switching
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById('tab-' + activeTab).classList.remove('hidden');
+          document.querySelectorAll('.nav-tab-btn').forEach(b => {
+            b.className = b.dataset.tab === activeTab ? 'nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-accent-text cursor-pointer' : 'nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-muted cursor-pointer';
+          });
+          if (activeTab === 'stats') { renderSubjectsAndCharts(); renderCalendarAndLogs(); }
+          if (activeTab === 'vocab') { renderEbbinghausChart(); }
+        });
+      });
+
+      // Timer & Dedicated Focus Overlay (with 5m Pause-Break & Abandon Confirmation)
+      let inBreakMode = false, breakSec = 300, breakInterval = null;
+
+      function updatePresetButtons() {
+        document.querySelectorAll('#timer-presets .preset-btn').forEach(b => {
+          const isActive = Number(b.dataset.mins) === timerPresetMins;
+          b.className = isActive
+            ? 'preset-btn py-1.5 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer'
+            : 'preset-btn py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer';
+        });
+      }
+
+      function stopBreakTimer() {
+        if (breakInterval) { clearInterval(breakInterval); breakInterval = null; }
+        inBreakMode = false;
+        document.getElementById('focus-break-badge').classList.add('hidden');
+      }
+
+      function updateFocusOverlayUI() {
+        const subId = document.getElementById('timer-subject-select').value;
+        const sub = state.subjects.find(s => s.id === subId) || state.subjects[0];
+        if (sub) {
+          document.getElementById('focus-subject-name').textContent = sub.name;
+          document.getElementById('focus-subject-dot').style.backgroundColor = sub.color;
+        }
+        const arc = document.getElementById('focus-progress-arc');
+        const C = 666.02;
+        if (inBreakMode) {
+          const ratio = Math.max(0, Math.min(1, breakSec / 300));
+          arc.style.strokeDashoffset = String(C * (1 - ratio));
+          const bTxt = `${String(Math.floor(breakSec/60)).padStart(2,'0')}:${String(breakSec%60).padStart(2,'0')}`;
+          document.getElementById('focus-overlay-timer').textContent = bTxt;
+          const badge = document.getElementById('focus-break-badge');
+          badge.textContent = `☕ 休息倒計時 ${bTxt}`;
+          badge.classList.remove('hidden');
+        } else {
+          document.getElementById('focus-break-badge').classList.add('hidden');
+          if (timerMode === 'countdown') {
+            const total = Math.max(1, timerPresetMins * 60);
+            const ratio = Math.max(0, Math.min(1, timerSec / total));
+            arc.style.strokeDashoffset = String(C * (1 - ratio));
+          } else {
+            const ratio = (timerSec % 3600) / 3600;
+            arc.style.strokeDashoffset = String(C * (1 - ratio));
+          }
+        }
+        const toggleBtn = document.getElementById('focus-overlay-toggle-btn');
+        if (inBreakMode) {
+          toggleBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>${t('btn_continue_study')}</span>`;
+        } else if (timerRunning) {
+          toggleBtn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>${t('timer_pause')}</span>`;
+        } else {
+          toggleBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>${t('timer_start')}</span>`;
+        }
+      }
+
+      function updateTimerDisplay() {
+        const txt = `${String(Math.floor(timerSec/60)).padStart(2,'0')}:${String(timerSec%60).padStart(2,'0')}`;
+        document.getElementById('timer-display').textContent = txt;
+        if (!inBreakMode) document.getElementById('focus-overlay-timer').textContent = txt;
+        updateFocusOverlayUI();
+      }
+
+      function updateNowClock() {
+        const d = new Date();
+        document.getElementById('focus-now-clock').textContent = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+      }
+      updateNowClock();
+      setInterval(updateNowClock, 1000);
+
+      function stopTimer() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        timerRunning = false;
+        document.getElementById('timer-start-btn').innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>${t('timer_resume')}</span>`;
+        updateFocusOverlayUI();
+        lucide.createIcons();
+      }
+
+      function startBreak5m() {
+        stopTimer();
+        stopBreakTimer();
+        inBreakMode = true;
+        breakSec = 300;
+        updateFocusOverlayUI();
+        lucide.createIcons();
+        breakInterval = setInterval(() => {
+          breakSec--;
+          updateFocusOverlayUI();
+          if (breakSec <= 0) {
+            stopBreakTimer();
+            updateTimerDisplay();
+            const bm = document.getElementById('break-done-modal');
+            bm.classList.remove('hidden'); bm.classList.add('flex');
+            lucide.createIcons();
+          }
+        }, 1000);
+      }
+
+      function resetTimer() {
+        stopBreakTimer();
+        stopTimer();
+        timerSec = timerMode === 'countdown' ? timerPresetMins * 60 : 0;
+        updateTimerDisplay();
+        document.getElementById('timer-start-btn').innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>${t('timer_start')}</span>`;
+        lucide.createIcons();
+      }
+
+      function startStudyTimer() {
+        stopBreakTimer();
+        if (timerRunning) return;
+        timerRunning = true;
+        document.getElementById('timer-start-btn').innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>${t('timer_pause')}</span>`;
+        updateTimerDisplay();
+        lucide.createIcons();
+        timerInterval = setInterval(() => {
+          if (timerMode === 'countdown') {
+            timerSec--;
+            updateTimerDisplay();
+            if (timerSec <= 0) { stopTimer(); showToast('⏰ Time up!'); }
+          } else {
+            timerSec++;
+            updateTimerDisplay();
+          }
+        }, 1000);
+      }
+
+      function openFocusOverlay() {
+        updateNowClock();
+        updateFocusOverlayUI();
+        const ov = document.getElementById('focus-overlay');
+        ov.classList.remove('hidden'); ov.classList.add('flex');
+        lucide.createIcons();
+      }
+
+      function closeFocusOverlay() {
+        const ov = document.getElementById('focus-overlay');
+        ov.classList.add('hidden'); ov.classList.remove('flex');
+      }
+
+      function openAbandonConfirm() {
+        const am = document.getElementById('abandon-confirm-modal');
+        am.classList.remove('hidden'); am.classList.add('flex');
+        lucide.createIcons();
+      }
+
+      document.getElementById('mode-countdown-btn').addEventListener('click', () => {
+        timerMode = 'countdown';
+        document.getElementById('mode-countdown-btn').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold theme-accent-btn cursor-pointer';
+        document.getElementById('mode-stopwatch-btn').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold theme-soft cursor-pointer';
+        document.getElementById('timer-presets').classList.remove('hidden');
+        document.getElementById('stopwatch-min-notice').classList.add('hidden');
+        updatePresetButtons();
+        resetTimer();
+      });
+      document.getElementById('mode-stopwatch-btn').addEventListener('click', () => {
+        timerMode = 'stopwatch';
+        document.getElementById('mode-stopwatch-btn').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold theme-accent-btn cursor-pointer';
+        document.getElementById('mode-countdown-btn').className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold theme-soft cursor-pointer';
+        document.getElementById('timer-presets').classList.add('hidden');
+        document.getElementById('stopwatch-min-notice').classList.remove('hidden');
+        resetTimer();
+      });
+      document.getElementById('timer-presets').addEventListener('click', (e) => {
+        const b = e.target.closest('.preset-btn');
+        if (b) {
+          timerPresetMins = parseInt(b.dataset.mins, 10);
+          updatePresetButtons();
+          resetTimer();
+        }
+      });
+      document.getElementById('timer-start-btn').addEventListener('click', () => {
+        if (!timerRunning) {
+          startStudyTimer();
+          openFocusOverlay();
+        } else {
+          openFocusOverlay();
+        }
+      });
+      document.getElementById('focus-overlay-toggle-btn').addEventListener('click', () => {
+        if (inBreakMode || !timerRunning) {
+          startStudyTimer();
+        } else {
+          // Clicking Pause in fullscreen focus enters 5-minute break countdown
+          startBreak5m();
+        }
+      });
+      document.getElementById('focus-overlay-abandon-btn').addEventListener('click', openAbandonConfirm);
+
+      document.getElementById('break-continue-btn').addEventListener('click', () => {
+        document.getElementById('break-done-modal').classList.add('hidden');
+        document.getElementById('break-done-modal').classList.remove('flex');
+        startStudyTimer();
+      });
+      document.getElementById('break-abandon-btn').addEventListener('click', () => {
+        document.getElementById('break-done-modal').classList.add('hidden');
+        document.getElementById('break-done-modal').classList.remove('flex');
+        openAbandonConfirm();
+      });
+      document.getElementById('abandon-cancel-btn').addEventListener('click', () => {
+        document.getElementById('abandon-confirm-modal').classList.add('hidden');
+        document.getElementById('abandon-confirm-modal').classList.remove('flex');
+        startStudyTimer();
+      });
+      document.getElementById('abandon-confirm-btn').addEventListener('click', () => {
+        document.getElementById('abandon-confirm-modal').classList.add('hidden');
+        document.getElementById('abandon-confirm-modal').classList.remove('flex');
+        resetTimer();
+        closeFocusOverlay();
+        showToast('已放棄本次專注');
+      });
+
+      document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+      document.getElementById('open-focus-view-btn').addEventListener('click', openFocusOverlay);
+      document.getElementById('close-focus-overlay-btn').addEventListener('click', closeFocusOverlay);
+
+      document.getElementById('timer-finish-checkin-btn').addEventListener('click', () => {
+        if (timerMode === 'stopwatch' && timerSec < 15 * 60) {
+          showToast('正計時未滿 15 分鐘，不計入累計時長');
+          return;
+        }
+        const el = timerMode === 'countdown' ? (timerPresetMins*60 - timerSec) : timerSec;
+        const mins = Math.max(1, Math.round(el/60) || timerPresetMins);
+        const subId = document.getElementById('timer-subject-select').value;
+        resetTimer();
+        document.getElementById('checkin-date').value = getTodayStr();
+        document.getElementById('checkin-duration').value = mins;
+        document.getElementById('checkin-subject').value = subId;
+        document.getElementById('checkin-modal').classList.remove('hidden'); document.getElementById('checkin-modal').classList.add('flex');
+      });
+
+      // Subject Pills, Swatches & Subject Manager Modal Events
+      document.getElementById('timer-subject-pills').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pick-timersub]');
+        if (!b) return;
+        document.getElementById('timer-subject-select').value = b.dataset.pickTimersub;
+        renderSubjectsAndCharts();
+        updateFocusOverlayUI();
+      });
+      const subMgrModal = document.getElementById('subject-mgr-modal');
+      document.getElementById('open-subject-mgr-home').addEventListener('click', () => {
+        renderSubjectMgrModal();
+        subMgrModal.classList.remove('hidden'); subMgrModal.classList.add('flex');
+      });
+      document.getElementById('close-subject-mgr').addEventListener('click', () => {
+        subMgrModal.classList.add('hidden'); subMgrModal.classList.remove('flex');
+      });
+      document.addEventListener('click', (e) => {
+        const sw = e.target.closest('[data-pick-subcolor]');
+        if (sw) {
+          pickedNewSubColor = sw.dataset.pickSubcolor;
+          renderColorSwatches('stats-sub-swatches');
+          renderColorSwatches('mgr-sub-swatches');
+          return;
+        }
+        const dl = e.target.closest('[data-del-subject]');
+        if (dl) {
+          if (state.subjects.length <= 1) { showToast('至少保留一個科目'); return; }
+          state.subjects = state.subjects.filter(s => s.id !== dl.dataset.delSubject);
+          saveState(); renderAll();
+        }
+      });
+      document.getElementById('mgr-add-subject-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const i = document.getElementById('mgr-subject-name'), v = i.value.trim();
+        if (!v) return;
+        state.subjects.push({ id: 'sub_'+Date.now(), name: v, color: pickedNewSubColor || '#ffd100', customColor: true });
+        i.value = ''; saveState(); renderAll();
+      });
+
+      // Theme & Lang
+      document.getElementById('theme-select').addEventListener('change', (e) => { state.theme = e.target.value; saveState(); renderAll(); });
+      document.getElementById('lang-select').addEventListener('change', (e) => { state.lang = e.target.value; saveState(); renderAll(); });
+
+      // Exams
+      document.getElementById('toggle-add-exam-btn').addEventListener('click', () => document.getElementById('add-exam-form').classList.toggle('hidden'));
+      document.getElementById('add-exam-form').addEventListener('submit', (e) => {
+        e.preventDefault(); const n = document.getElementById('new-exam-name').value.trim(), d = document.getElementById('new-exam-date').value;
+        if (!n||!d) return; state.exams.push({ id: 'ex_'+Date.now(), name: n, date: d });
+        document.getElementById('new-exam-name').value=''; document.getElementById('add-exam-form').classList.add('hidden'); saveState(); renderExams();
+      });
+      const EXAM_TEXT_COLORS = ['#ffffff', '#111111', '#ffd100', '#f43f5e', '#38bdf8'];
+      function renderExamOverlay() {
+        const ex = state.exams.find(x => x.id === activeExamOverlayId);
+        if (!ex) return;
+        const today = new Date(getTodayStr());
+        const diff = Math.ceil((new Date(ex.date) - today) / 86400000);
+        const badge = diff > 0 ? `D-${diff}` : diff === 0 ? 'D-DAY' : `D+${Math.abs(diff)}`;
+        document.getElementById('exam-overlay-name').textContent = ex.name;
+        document.getElementById('exam-overlay-days').textContent = badge;
+        document.getElementById('exam-overlay-date').textContent = ex.date;
+        const ov = document.getElementById('exam-overlay');
+        if (ex.bgImage) {
+          ov.style.backgroundImage = `url(${ex.bgImage})`;
+          document.getElementById('exam-overlay-scrim').style.background = ex.textColor === '#111111' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.28)';
+        } else {
+          ov.style.backgroundImage = 'none';
+          document.getElementById('exam-overlay-scrim').style.background = 'transparent';
+        }
+        ov.style.color = ex.textColor || (ex.bgImage ? '#ffffff' : 'var(--text-main)');
+      }
+
+      document.getElementById('exam-countdown-list').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-del-exam]');
+        if (delBtn) {
+          e.stopPropagation();
+          state.exams = state.exams.filter(x => x.id !== delBtn.dataset.delExam);
+          saveState(); renderExams(); return;
+        }
+        const card = e.target.closest('[data-open-exam]');
+        if (card) {
+          activeExamOverlayId = card.dataset.openExam;
+          renderExamOverlay();
+          const ov = document.getElementById('exam-overlay');
+          ov.classList.remove('hidden'); ov.classList.add('flex');
+          lucide.createIcons();
+        }
+      });
+      document.getElementById('close-exam-overlay-btn').addEventListener('click', () => {
+        const ov = document.getElementById('exam-overlay');
+        ov.classList.add('hidden'); ov.classList.remove('flex');
+      });
+      document.getElementById('exam-textcolor-btn').addEventListener('click', () => {
+        const ex = state.exams.find(x => x.id === activeExamOverlayId);
+        if (!ex) return;
+        const idx = EXAM_TEXT_COLORS.indexOf(ex.textColor || '#ffffff');
+        ex.textColor = EXAM_TEXT_COLORS[(idx + 1) % EXAM_TEXT_COLORS.length];
+        saveState(); renderExamOverlay();
+      });
+      document.getElementById('exam-bg-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        const ex = state.exams.find(x => x.id === activeExamOverlayId);
+        if (!file || !ex) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1080;
+            const scale = Math.min(1, maxW / img.width);
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            // Sample center brightness to auto-adapt text color
+            const sample = ctx.getImageData(Math.floor(c.width*0.25), Math.floor(c.height*0.25), Math.max(1, Math.floor(c.width*0.5)), Math.max(1, Math.floor(c.height*0.5))).data;
+            let lumSum = 0, cnt = 0;
+            for (let i = 0; i < sample.length; i += 16) {
+              lumSum += 0.299 * sample[i] + 0.587 * sample[i+1] + 0.114 * sample[i+2];
+              cnt++;
+            }
+            const avgLum = cnt ? lumSum / cnt : 0;
+            ex.bgImage = c.toDataURL('image/jpeg', 0.78);
+            ex.textColor = avgLum > 145 ? '#111111' : '#ffffff';
+            saveState(); renderExamOverlay();
+            showToast('背景已更換');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      // To-Do & Postpone Modal
+      const postponeModal = document.getElementById('postpone-modal');
+      function openPostponeModal(scope, id) {
+        const arr = scope==='weekly' ? state.weeklyTasks : scope==='monthly' ? state.monthlyTasks : state.tasks;
+        const tk = arr.find(x => x.id === id);
+        if (!tk) return;
+        postponingTarget = { scope, id };
+        document.getElementById('postpone-task-title').textContent = tk.title;
+        const quickBox = document.getElementById('postpone-quick-btns');
+        const customRow = document.getElementById('postpone-custom-row');
+
+        if (scope === 'daily') {
+          customRow.classList.remove('hidden');
+          document.getElementById('postpone-date-input').value = dateStrOffset(tk.date, 1);
+          quickBox.innerHTML = [1, 2, 3, 7].map(off => {
+            const target = dateStrOffset(tk.date, off);
+            return `<button type="button" data-quick-postpone="${target}" class="py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer">+${off}天</button>`;
+          }).join('');
+        } else if (scope === 'weekly') {
+          customRow.classList.add('hidden');
+          quickBox.innerHTML = [1, 2, 3, 4].map(w => {
+            const target = dateStrOffset(tk.weekKey, w * 7);
+            return `<button type="button" data-quick-postpone="${target}" class="py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer">+${w}週</button>`;
+          }).join('');
+        } else {
+          customRow.classList.add('hidden');
+          const [y, m] = tk.monthKey.split('-').map(Number);
+          quickBox.innerHTML = [1, 2, 3, 6].map(mo => {
+            const target = formatDateObj(new Date(y, m - 1 + mo, 1)).slice(0, 7);
+            return `<button type="button" data-quick-postpone="${target}" class="py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer">+${mo}月</button>`;
+          }).join('');
+        }
+        postponeModal.classList.remove('hidden'); postponeModal.classList.add('flex');
+      }
+      function applyPostpone(targetVal) {
+        if (!postponingTarget || !targetVal) return;
+        const { scope, id } = postponingTarget;
+        const arr = scope==='weekly' ? state.weeklyTasks : scope==='monthly' ? state.monthlyTasks : state.tasks;
+        const tk = arr.find(x => x.id === id);
+        if (tk) {
+          if (scope === 'daily') tk.date = targetVal;
+          else if (scope === 'weekly') tk.weekKey = targetVal;
+          else tk.monthKey = targetVal;
+          saveState(); renderTasks(); showToast(`已順延至 ${targetVal}`);
+        }
+        postponingTarget = null;
+        postponeModal.classList.add('hidden'); postponeModal.classList.remove('flex');
+      }
+      document.getElementById('close-postpone-modal').addEventListener('click', () => { postponeModal.classList.add('hidden'); postponeModal.classList.remove('flex'); });
+      document.getElementById('postpone-quick-btns').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-quick-postpone]');
+        if (b) applyPostpone(b.dataset.quickPostpone);
+      });
+      document.getElementById('postpone-confirm-btn').addEventListener('click', () => {
+        applyPostpone(document.getElementById('postpone-date-input').value);
+      });
+
+      document.querySelectorAll('.todo-mod-btn').forEach(b => b.addEventListener('click', () => {
+        activeTodoMod = b.dataset.todomod;
+        document.querySelectorAll('.todo-mod-btn').forEach(x => x.className = x.dataset.todomod===activeTodoMod ? 'todo-mod-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold theme-accent-btn cursor-pointer' : 'todo-mod-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium theme-soft cursor-pointer');
+        renderTasks();
+      }));
+      document.getElementById('daily-strip-prev').addEventListener('click', () => { dailyStripStart = dateStrOffset(dailyStripStart, -7); renderTasks(); });
+      document.getElementById('daily-strip-next').addEventListener('click', () => { dailyStripStart = dateStrOffset(dailyStripStart, 7); renderTasks(); });
+      document.getElementById('daily-7day-strip').addEventListener('click', (e) => { const b = e.target.closest('[data-pick-tododate]'); if (b) { selectedTodoDate = b.dataset.pickTododate; renderTasks(); } });
+      document.getElementById('todo-date-picker').addEventListener('change', (e) => { if (e.target.value) { selectedTodoDate = e.target.value; dailyStripStart = e.target.value; renderTasks(); } });
+      document.getElementById('todo-today-btn').addEventListener('click', () => { selectedTodoDate = getTodayStr(); dailyStripStart = getTodayStr(); renderTasks(); });
+      document.getElementById('toggle-add-todocat-btn').addEventListener('click', () => document.getElementById('add-todocat-form').classList.toggle('hidden'));
+      document.getElementById('add-todocat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('new-todocat-input'), v = inp.value.trim();
+        if (!v) return;
+        if (!state.todoCategories.includes(v)) state.todoCategories.push(v);
+        inp.value = ''; document.getElementById('add-todocat-form').classList.add('hidden');
+        saveState(); renderTasks();
+      });
+      document.getElementById('todo-cat-pills').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-del-todocat]');
+        if (!b || state.todoCategories.length <= 1) return;
+        state.todoCategories = state.todoCategories.filter(c => c !== b.dataset.delTodocat);
+        saveState(); renderTasks();
+      });
+
+      document.getElementById('add-task-form').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('new-task-input'), v = i.value.trim(), cat = document.getElementById('new-task-cat').value || '通用'; if (!v) return; state.tasks.unshift({ id: 'tk_'+Date.now(), title: v, date: selectedTodoDate, status: 'todo', category: cat }); i.value=''; saveState(); renderTasks(); });
+      document.getElementById('weekly-prev-btn').addEventListener('click', () => { selectedWeekKey = dateStrOffset(selectedWeekKey, -7); renderTasks(); });
+      document.getElementById('weekly-next-btn').addEventListener('click', () => { selectedWeekKey = dateStrOffset(selectedWeekKey, 7); renderTasks(); });
+      document.getElementById('add-weekly-form').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('new-weekly-input'), v = i.value.trim(), cat = document.getElementById('new-weekly-cat').value || '通用'; if (!v) return; state.weeklyTasks.unshift({ id: 'wk_'+Date.now(), title: v, weekKey: selectedWeekKey, status: 'todo', category: cat }); i.value=''; saveState(); renderTasks(); });
+      document.getElementById('monthly-prev-btn').addEventListener('click', () => { const [y,m]=selectedMonthKey.split('-').map(Number); selectedMonthKey = formatDateObj(new Date(y,m-2,1)).slice(0,7); renderTasks(); });
+      document.getElementById('monthly-next-btn').addEventListener('click', () => { const [y,m]=selectedMonthKey.split('-').map(Number); selectedMonthKey = formatDateObj(new Date(y,m,1)).slice(0,7); renderTasks(); });
+      document.getElementById('add-monthly-form').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('new-monthly-input'), v = i.value.trim(), cat = document.getElementById('new-monthly-cat').value || '通用'; if (!v) return; state.monthlyTasks.unshift({ id: 'mo_'+Date.now(), title: v, monthKey: selectedMonthKey, status: 'todo', category: cat }); i.value=''; saveState(); renderTasks(); });
+      document.getElementById('carryover-all-btn').addEventListener('click', () => { const n = dateStrOffset(selectedTodoDate, 1); state.tasks.forEach(tk => { if (tk.date===selectedTodoDate && tk.status!=='done' && tk.status!=='abandoned') tk.date=n; }); saveState(); renderTasks(); showToast('已全部順延至明天'); });
+
+      const statusModal = document.getElementById('task-status-modal');
+      document.getElementById('close-status-modal').addEventListener('click', () => { statusModal.classList.add('hidden'); statusModal.classList.remove('flex'); });
+      statusModal.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pick-status]');
+        if (!b || !statusTarget) return;
+        const { scope, id } = statusTarget;
+        const arr = scope==='weekly' ? state.weeklyTasks : scope==='monthly' ? state.monthlyTasks : state.tasks;
+        const tk = arr.find(x => x.id === id);
+        if (tk) { tk.status = b.dataset.pickStatus; saveState(); renderTasks(); }
+        statusTarget = null;
+        statusModal.classList.add('hidden'); statusModal.classList.remove('flex');
+      });
+
+      ['task-list', 'weekly-task-list', 'monthly-task-list'].forEach(lid => {
+        const el = document.getElementById(lid);
+        el.addEventListener('click', (e) => {
+          const stBtn = e.target.closest('[data-open-status]');
+          if (stBtn) {
+            const [sc, id] = stBtn.dataset.openStatus.split(':');
+            const arr = sc==='weekly' ? state.weeklyTasks : sc==='monthly' ? state.monthlyTasks : state.tasks;
+            const tk = arr.find(x => x.id === id);
+            if (tk) {
+              statusTarget = { scope: sc, id };
+              document.getElementById('status-task-title').textContent = tk.title;
+              statusModal.classList.remove('hidden'); statusModal.classList.add('flex');
+            }
+            return;
+          }
+          const ed = e.target.closest('[data-edit-task]');
+          if (ed) {
+            const [sc, id] = ed.dataset.editTask.split(':');
+            const arr = sc==='weekly' ? state.weeklyTasks : sc==='monthly' ? state.monthlyTasks : state.tasks;
+            const tk = arr.find(x=>x.id===id); if (!tk) return;
+            const sp = ed.closest('li').querySelector('span'), inp = document.createElement('input');
+            inp.type='text'; inp.value=tk.title; inp.className='flex-1 min-w-0 px-2 py-1 rounded text-sm theme-input';
+            sp.replaceWith(inp); inp.focus();
+            const cmt = () => { if (inp.value.trim()) tk.title = inp.value.trim(); saveState(); renderTasks(); };
+            inp.addEventListener('blur', cmt); inp.addEventListener('keydown', ev => { if (ev.key==='Enter') { ev.preventDefault(); cmt(); } });
+            return;
+          }
+          const cr = e.target.closest('[data-carry-task]');
+          if (cr) {
+            const [sc, id] = cr.dataset.carryTask.split(':');
+            openPostponeModal(sc, id);
+            return;
+          }
+          const dl = e.target.closest('[data-del-task]');
+          if (dl) {
+            const [sc, id] = dl.dataset.delTask.split(':');
+            if (sc==='weekly') state.weeklyTasks = state.weeklyTasks.filter(x=>x.id!==id);
+            else if (sc==='monthly') state.monthlyTasks = state.monthlyTasks.filter(x=>x.id!==id);
+            else state.tasks = state.tasks.filter(x=>x.id!==id);
+            saveState(); renderTasks();
+          }
+        });
+      });
+
+      // Vocab
+      document.getElementById('vocab-autosync-chk').addEventListener('change', (e) => { state.vocabAutoSync = e.target.checked; saveState(); renderTasks(); });
+      document.getElementById('add-vocab-form').addEventListener('submit', (e) => {
+        e.preventDefault(); const n = document.getElementById('vocab-group-name').value.trim(), c = Math.max(1, Number(document.getElementById('vocab-word-count').value)||50);
+        if (!n) return; state.vocabGroups.unshift({ id: 'vg_'+Date.now(), name: n, count: c, dateLearned: getTodayStr(), reviewedDays: [] });
+        document.getElementById('vocab-group-name').value=''; saveState(); renderVocab(); renderTasks(); showToast('已記錄單字組');
+      });
+      document.getElementById('vocab-due-list').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-vocab-done]'); if (!b) return;
+        const [gid, ds] = b.dataset.vocabDone.split(':'); const g = state.vocabGroups.find(x=>x.id===gid);
+        if (g) { g.reviewedDays = [...new Set([...(g.reviewedDays||[]), Number(ds)])]; saveState(); renderVocab(); renderTasks(); }
+      });
+
+      // Habits & Sleep
+      document.getElementById('sleep-target-input').addEventListener('change', (e) => { state.sleepTarget = e.target.value||'23:00'; saveState(); renderHabits(); });
+      document.getElementById('save-sleep-btn').addEventListener('click', () => { const v = document.getElementById('sleep-actual-input').value; if (!v) return; state.sleepLogs[getTodayStr()] = v; saveState(); renderHabits(); showToast('已記錄睡眠'); });
+      document.getElementById('toggle-add-habit-btn').addEventListener('click', () => document.getElementById('add-habit-form').classList.toggle('hidden'));
+      document.getElementById('add-habit-form').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('new-habit-name'), v = i.value.trim(); if (!v) return; state.habits.push({ id: 'hab_'+Date.now(), name: v, logs: {} }); i.value=''; document.getElementById('add-habit-form').classList.add('hidden'); saveState(); renderHabits(); });
+      document.getElementById('habits-list').addEventListener('click', (e) => {
+        const tg = e.target.closest('[data-toggle-habit]'); if (tg) { const h = state.habits.find(x=>x.id===tg.dataset.toggleHabit); if (h) { const td=getTodayStr(); h.logs=h.logs||{}; h.logs[td]=!h.logs[td]; saveState(); renderHabits(); } return; }
+        const dl = e.target.closest('[data-del-habit]'); if (dl) { state.habits = state.habits.filter(x=>x.id!==dl.dataset.delHabit); saveState(); renderHabits(); }
+      });
+
+      // Stats & Calendar
+      document.querySelectorAll('.subchart-btn').forEach(b => b.addEventListener('click', () => {
+        subjectChartType = b.dataset.subchart;
+        document.querySelectorAll('.subchart-btn').forEach(x => x.className = x.dataset.subchart===subjectChartType ? 'subchart-btn px-2 py-1 rounded-lg text-[11px] font-bold theme-accent-btn cursor-pointer' : 'subchart-btn px-2 py-1 rounded-lg text-[11px] font-medium theme-soft cursor-pointer');
+        renderSubjectsAndCharts();
+      }));
+      document.querySelectorAll('.range-btn').forEach(b => b.addEventListener('click', () => {
+        trendRange = b.dataset.range;
+        document.querySelectorAll('.range-btn').forEach(x => x.className = x.dataset.range===trendRange ? 'range-btn px-2 py-1 rounded-lg text-[11px] font-bold theme-accent-btn cursor-pointer' : 'range-btn px-2 py-1 rounded-lg text-[11px] font-medium theme-soft cursor-pointer');
+        renderSubjectsAndCharts();
+      }));
+      document.getElementById('toggle-add-subject-btn').addEventListener('click', () => document.getElementById('add-subject-form').classList.toggle('hidden'));
+      document.getElementById('add-subject-form').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('new-subject-name'), v = i.value.trim(); if (!v) return; state.subjects.push({ id: 'sub_'+Date.now(), name: v, color: pickedNewSubColor || '#ffd100', customColor: true }); i.value=''; document.getElementById('add-subject-form').classList.add('hidden'); saveState(); renderAll(); });
+      document.getElementById('cal-prev-btn').addEventListener('click', () => { calMonth--; if (calMonth<0){calMonth=11;calYear--;} renderCalendarAndLogs(); });
+      document.getElementById('cal-next-btn').addEventListener('click', () => { calMonth++; if (calMonth>11){calMonth=0;calYear++;} renderCalendarAndLogs(); });
+      document.getElementById('calendar-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-cal-date]'); if (b) { selectedCalDate = selectedCalDate===b.dataset.calDate ? null : b.dataset.calDate; renderCalendarAndLogs(); } });
+      document.getElementById('show-all-logs-btn').addEventListener('click', () => { selectedCalDate = null; renderCalendarAndLogs(); });
+      document.getElementById('checkin-logs-list').addEventListener('click', (e) => { const b = e.target.closest('[data-del-log]'); if (b) { state.checkins = state.checkins.filter(c=>c.id!==b.dataset.delLog); saveState(); renderAll(); } });
+
+      // Rewards
+      document.getElementById('toggle-add-reward-btn').addEventListener('click', () => document.getElementById('add-reward-form').classList.toggle('hidden'));
+      document.getElementById('add-reward-form').addEventListener('submit', (e) => { e.preventDefault(); const tInp = document.getElementById('new-reward-title'), hInp = document.getElementById('new-reward-hours'); if (!tInp.value.trim()) return; state.rewards.push({ id: 'rw_'+Date.now(), title: tInp.value.trim(), targetHours: Math.max(1, Number(hInp.value)||10), redeemed: false }); tInp.value=''; document.getElementById('add-reward-form').classList.add('hidden'); saveState(); renderRewards(); });
+      document.getElementById('rewards-list').addEventListener('click', (e) => {
+        const r = e.target.closest('[data-redeem-rw]'); if (r) { const rw = state.rewards.find(x=>x.id===r.dataset.redeemRw); if (rw) { rw.redeemed=true; saveState(); renderRewards(); if (typeof confetti==='function') confetti(); } return; }
+        const d = e.target.closest('[data-del-rw]'); if (d) { state.rewards = state.rewards.filter(x=>x.id!==d.dataset.delRw); saveState(); renderRewards(); }
+      });
+
+      // GitHub Gist Cloud Sync
+      const ghMeta = loadGhSync();
+      document.getElementById('gh-token-input').value = ghMeta.token || '';
+      document.getElementById('gh-gist-input').value = ghMeta.gistId || '';
+      if (ghMeta.lastSync) document.getElementById('gh-sync-status').textContent = ghMeta.lastSync;
+
+      document.getElementById('gh-token-input').addEventListener('change', (e) => {
+        const m = loadGhSync(); m.token = e.target.value.trim(); saveGhSync(m);
+      });
+      document.getElementById('gh-gist-input').addEventListener('change', (e) => {
+        const m = loadGhSync(); m.gistId = e.target.value.trim(); saveGhSync(m);
+      });
+
+      document.getElementById('gh-push-btn').addEventListener('click', async () => {
+        const token = document.getElementById('gh-token-input').value.trim();
+        let gistId = document.getElementById('gh-gist-input').value.trim();
+        if (!token) { showToast('請先填寫 GitHub Token'); return; }
+        try {
+          const payload = {
+            description: 'Study Nini Cloud Sync Data',
+            public: false,
+            files: { 'study-nini-data.json': { content: JSON.stringify(state, null, 2) } }
+          };
+          const url = gistId ? `https://api.github.com/gists/${encodeURIComponent(gistId)}` : 'https://api.github.com/gists';
+          const res = await fetch(url, {
+            method: gistId ? 'PATCH' : 'POST',
+            headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          gistId = data.id;
+          document.getElementById('gh-gist-input').value = gistId;
+          const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          saveGhSync({ token, gistId, lastSync: ts });
+          document.getElementById('gh-sync-status').textContent = ts;
+          showToast('已同步上傳至 GitHub Gist');
+        } catch (err) {
+          showToast('同步失敗，請檢查 Token 與 Gist ID');
+        }
+      });
+
+      document.getElementById('gh-pull-btn').addEventListener('click', async () => {
+        const token = document.getElementById('gh-token-input').value.trim();
+        const gistId = document.getElementById('gh-gist-input').value.trim();
+        if (!gistId) { showToast('請先填寫 Gist ID'); return; }
+        try {
+          const headers = { 'Accept': 'application/vnd.github+json' };
+          if (token) headers['Authorization'] = `Bearer ${token}`;
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { headers });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const fileObj = data.files && data.files['study-nini-data.json'];
+          if (!fileObj || !fileObj.content) throw new Error('Missing file');
+          state = { ...DEFAULT_STATE(), ...JSON.parse(fileObj.content) };
+          saveState(); renderAll();
+          const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          saveGhSync({ token, gistId, lastSync: ts });
+          document.getElementById('gh-sync-status').textContent = ts;
+          showToast('已從 GitHub Gist 拉取同步');
+        } catch (err) {
+          showToast('拉取失敗，請確認 Gist ID 與權限');
+        }
+      });
+
+      // Sync Code & JSON Backup
+      const syncCodeModal = document.getElementById('sync-code-modal');
+      document.getElementById('copy-sync-code-btn').addEventListener('click', async () => {
+        try {
+          const encoded = 'StudyNini:' + btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+          await navigator.clipboard.writeText(encoded);
+          showToast('同步碼已複製');
+        } catch {
+          showToast('複製失敗，請使用 JSON 匯出');
+        }
+      });
+      document.getElementById('paste-sync-code-btn').addEventListener('click', () => {
+        document.getElementById('sync-code-textarea').value = '';
+        syncCodeModal.classList.remove('hidden'); syncCodeModal.classList.add('flex');
+      });
+      document.getElementById('close-sync-code-modal').addEventListener('click', () => {
+        syncCodeModal.classList.add('hidden'); syncCodeModal.classList.remove('flex');
+      });
+      document.getElementById('apply-sync-code-btn').addEventListener('click', () => {
+        const raw = document.getElementById('sync-code-textarea').value.trim();
+        if (!raw.startsWith('StudyNini:')) { showToast('同步碼格式不正確'); return; }
+        try {
+          const jsonStr = decodeURIComponent(escape(atob(raw.slice('StudyNini:'.length))));
+          state = { ...DEFAULT_STATE(), ...JSON.parse(jsonStr) };
+          saveState(); renderAll();
+          syncCodeModal.classList.add('hidden'); syncCodeModal.classList.remove('flex');
+          showToast('已從同步碼恢復數據');
+        } catch {
+          showToast('同步碼解析失敗');
+        }
+      });
+
+      document.getElementById('export-data-btn').addEventListener('click', () => { const b = new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href=u; a.download=`study-nini-${getTodayStr()}.json`; a.click(); URL.revokeObjectURL(u); });
+      document.getElementById('import-data-input').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { state = { ...DEFAULT_STATE(), ...JSON.parse(ev.target.result) }; saveState(); renderAll(); showToast('匯入成功'); } catch { showToast('JSON 格式錯誤'); } }; r.readAsText(f); e.target.value=''; });
+      document.getElementById('request-reset-btn').addEventListener('click', () => document.getElementById('confirm-reset-box').classList.remove('hidden'));
+      document.getElementById('cancel-reset-btn').addEventListener('click', () => document.getElementById('confirm-reset-box').classList.add('hidden'));
+      document.getElementById('confirm-reset-btn').addEventListener('click', () => { state = DEFAULT_STATE(); saveState(); renderAll(); document.getElementById('confirm-reset-box').classList.add('hidden'); showToast('已清空'); });
+
+      // Modals
+      const chkM = document.getElementById('checkin-modal'), sumM = document.getElementById('summary-modal');
+      document.getElementById('open-checkin-btn').addEventListener('click', () => { document.getElementById('checkin-date').value = getTodayStr(); chkM.classList.remove('hidden'); chkM.classList.add('flex'); });
+      document.getElementById('close-checkin-modal').addEventListener('click', () => { chkM.classList.add('hidden'); chkM.classList.remove('flex'); });
+      document.getElementById('checkin-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.checkins.push({ id: 'chk_'+Date.now(), date: document.getElementById('checkin-date').value||getTodayStr(), duration: Math.max(1, Number(document.getElementById('checkin-duration').value)||30), subjectId: document.getElementById('checkin-subject').value, note: document.getElementById('checkin-note').value.trim(), createdAt: Date.now() });
+        document.getElementById('checkin-note').value=''; chkM.classList.add('hidden'); chkM.classList.remove('flex');
+        saveState(); renderAll(); showToast('打卡成功！'); if (typeof confetti==='function') confetti({ particleCount: 45, spread: 55 });
+      });
+      document.getElementById('open-summary-btn').addEventListener('click', () => { renderSummaryModal(); sumM.classList.remove('hidden'); sumM.classList.add('flex'); });
+      document.getElementById('close-summary-modal').addEventListener('click', () => { sumM.classList.add('hidden'); sumM.classList.remove('flex'); });
+      document.querySelectorAll('.sum-tab-btn').forEach(b => b.addEventListener('click', () => {
+        summaryTab = b.dataset.sumtab;
+        document.querySelectorAll('.sum-tab-btn').forEach(x => x.className = x.dataset.sumtab===summaryTab ? 'sum-tab-btn py-2 text-xs font-bold border-b-2 border-[var(--accent)] theme-accent-text cursor-pointer' : 'sum-tab-btn py-2 text-xs font-medium border-b-2 border-transparent theme-muted cursor-pointer');
+        renderSummaryModal();
+      }));
+      document.getElementById('summary-body').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sumchart]');
+        if (b) { summaryChartType = b.dataset.sumchart; renderSummaryModal(); }
+      });
+
+      // Supabase Auth & Cloud Sync
+      let authMode = 'login';
+      function getSbConfig() {
+        let local = {};
+        try { local = JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}'); } catch {}
+        return {
+          url: (HARDCODED_SUPABASE_URL || local.url || '').trim(),
+          key: (HARDCODED_SUPABASE_ANON_KEY || local.key || '').trim()
+        };
+      }
+
+      function updateAuthUI() {
+        const hdrLbl = document.getElementById('header-user-label');
+        const outBox = document.getElementById('sb-logged-out-box');
+        const inBox = document.getElementById('sb-logged-in-box');
+        if (sbUser) {
+          const uname = (sbUser.user_metadata && sbUser.user_metadata.username) || sbUser.email.split('@')[0];
+          hdrLbl.textContent = uname;
+          document.getElementById('sb-user-name').textContent = uname;
+          document.getElementById('sb-user-email').textContent = sbUser.email;
+          outBox.classList.add('hidden');
+          inBox.classList.remove('hidden');
+        } else {
+          hdrLbl.textContent = t('btn_login');
+          outBox.classList.remove('hidden');
+          inBox.classList.add('hidden');
+        }
+      }
+
+      async function pushToSupabase(silent) {
+        if (!sbClient || !sbUser) return;
+        try {
+          const { error } = await sbClient.from('study_nini_data').upsert({
+            user_id: sbUser.id,
+            state_json: state,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          if (error) throw error;
+          const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          document.getElementById('sb-sync-status').textContent = `☁️ ${ts}`;
+          if (!silent) showToast('已同步儲存至雲端帳號');
+        } catch (err) {
+          if (!silent) showToast('雲端同步失敗，請確認資料表設定');
+        }
+      }
+
+      async function pullFromSupabase(silent) {
+        if (!sbClient || !sbUser) return;
+        try {
+          const { data, error } = await sbClient.from('study_nini_data').select('state_json').eq('user_id', sbUser.id).maybeSingle();
+          if (error) throw error;
+          if (data && data.state_json) {
+            state = { ...DEFAULT_STATE(), ...data.state_json };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+            renderAll();
+            const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('sb-sync-status').textContent = `☁️ ${ts}`;
+            if (!silent) showToast('已從雲端恢復帳號紀錄');
+          } else {
+            await pushToSupabase(true);
+            if (!silent) showToast('已為你的帳號建立雲端備份');
+          }
+        } catch (err) {
+          if (!silent) showToast('讀取雲端紀錄失敗');
+        }
+      }
+
+      async function initSupabase() {
+        const cfg = getSbConfig();
+        document.getElementById('sb-url-input').value = cfg.url;
+        document.getElementById('sb-key-input').value = cfg.key;
+        if (!cfg.url || !cfg.key || typeof window.supabase === 'undefined') {
+          sbClient = null; sbUser = null; updateAuthUI(); return;
+        }
+        try {
+          sbClient = window.supabase.createClient(cfg.url, cfg.key);
+          const { data } = await sbClient.auth.getSession();
+          sbUser = data && data.session ? data.session.user : null;
+          updateAuthUI();
+          if (sbUser) await pullFromSupabase(true);
+        } catch {}
+      }
+
+      const authModal = document.getElementById('auth-modal');
+      function openAuthModal() {
+        document.getElementById('auth-error-msg').classList.add('hidden');
+        authModal.classList.remove('hidden'); authModal.classList.add('flex');
+      }
+      function setAuthMode(mode) {
+        authMode = mode;
+        const isReg = mode === 'register';
+        document.getElementById('auth-username-wrap').classList.toggle('hidden', !isReg);
+        document.getElementById('auth-tab-login').className = !isReg ? 'py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer' : 'py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer';
+        document.getElementById('auth-tab-register').className = isReg ? 'py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer' : 'py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer';
+        document.getElementById('auth-submit-btn').textContent = isReg ? t('btn_register') : t('btn_login');
+      }
+
+      document.getElementById('open-auth-btn').addEventListener('click', () => {
+        if (sbUser) {
+          document.querySelector('[data-tab="settings"]').click();
+        } else {
+          openAuthModal();
+        }
+      });
+      document.getElementById('settings-open-auth-btn').addEventListener('click', openAuthModal);
+      document.getElementById('close-auth-modal').addEventListener('click', () => { authModal.classList.add('hidden'); authModal.classList.remove('flex'); });
+      document.getElementById('auth-tab-login').addEventListener('click', () => setAuthMode('login'));
+      document.getElementById('auth-tab-register').addEventListener('click', () => setAuthMode('register'));
+
+      document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('auth-error-msg');
+        errEl.classList.add('hidden');
+        if (!sbClient) {
+          errEl.textContent = '尚未設定 Supabase 連線（請先在設置欄填入 URL 與 Key）';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const username = document.getElementById('auth-username').value.trim();
+        try {
+          if (authMode === 'register') {
+            const { data, error } = await sbClient.auth.signUp({
+              email,
+              password,
+              options: { data: { username: username || email.split('@')[0] } }
+            });
+            if (error) throw error;
+            sbUser = data.user;
+            if (data.session) {
+              updateAuthUI();
+              await pushToSupabase(true);
+              authModal.classList.add('hidden'); authModal.classList.remove('flex');
+              showToast('註冊成功並已登入！');
+            } else {
+              showToast('註冊成功！請先至信箱驗證後登入');
+              setAuthMode('login');
+            }
+          } else {
+            const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            sbUser = data.user;
+            updateAuthUI();
+            await pullFromSupabase(false);
+            authModal.classList.add('hidden'); authModal.classList.remove('flex');
+          }
+        } catch (err) {
+          errEl.textContent = err.message || '操作失敗，請檢查帳號密碼';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('sb-logout-btn').addEventListener('click', async () => {
+        if (sbClient) await sbClient.auth.signOut();
+        sbUser = null;
+        document.getElementById('sb-sync-status').textContent = '';
+        updateAuthUI();
+        showToast('已登出帳號');
+      });
+      document.getElementById('sb-push-now-btn').addEventListener('click', () => pushToSupabase(false));
+      document.getElementById('sb-pull-now-btn').addEventListener('click', () => pullFromSupabase(false));
+      document.getElementById('sb-save-cfg-btn').addEventListener('click', () => {
+        const url = document.getElementById('sb-url-input').value.trim();
+        const key = document.getElementById('sb-key-input').value.trim();
+        try { localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key })); } catch {}
+        initSupabase();
+        showToast('已儲存 Supabase 設定');
+      });
+
+      renderAll();
+      updatePresetButtons();
+      updateTimerDisplay();
+      initSupabase();
+    })();
+  </script>
+</body>
+</html>
