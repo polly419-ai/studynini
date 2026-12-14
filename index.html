@@ -311,11 +311,12 @@
               <button id="mode-stopwatch-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold theme-soft cursor-pointer" data-i18n="timer_stopwatch">正計時</button>
             </div>
           </div>
-          <div id="timer-presets" class="grid grid-cols-4 gap-1.5 mb-3">
+          <div id="timer-presets" class="grid grid-cols-5 gap-1.5 mb-3">
             <button type="button" data-mins="25" class="preset-btn py-1.5 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer">25m</button>
             <button type="button" data-mins="45" class="preset-btn py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer">45m</button>
             <button type="button" data-mins="60" class="preset-btn py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer">60m</button>
             <button type="button" data-mins="5" class="preset-btn py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer">5m</button>
+            <button id="open-custom-timer-btn" type="button" class="py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer" data-i18n="btn_custom_time">自訂</button>
           </div>
           <div id="stopwatch-min-notice" class="hidden mb-3 px-3 py-2 rounded-xl theme-badge text-[11px] font-semibold flex items-center gap-1.5">
             <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
@@ -380,6 +381,243 @@
       </div>
 
       <!-- TAB 4: STATS, CALENDAR & REWARDS -->
+      <!-- ==================== TAB: FRIENDS (SOCIAL, CO-FOCUS, CHAT, MY PROFILE) ==================== -->
+      <div id="tab-friends" class="tab-panel hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 theme-accent-text"></i>
+            <h2 class="text-sm font-extrabold" data-i18n="nav_friends">好友</h2>
+          </div>
+          <button id="friends-refresh-btn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold theme-soft flex items-center gap-1 cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span data-i18n="btn_refresh">重新整理</span>
+          </button>
+        </div>
+
+        <!-- Not Logged In Prompt -->
+        <div id="friends-need-login" class="hidden theme-card rounded-2xl p-5 text-center space-y-3">
+          <div class="w-12 h-12 rounded-2xl theme-badge flex items-center justify-center mx-auto">
+            <i data-lucide="cloud" class="w-6 h-6"></i>
+          </div>
+          <p class="text-xs theme-muted leading-relaxed" data-i18n="friends_need_login">請先登入雲端帳號，才能新增好友、進入自習室一起專注、傳訊息及設定個人主頁。</p>
+          <button id="friends-go-login-btn" type="button" class="px-5 py-2.5 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_login_register">登入 / 註冊帳號</button>
+        </div>
+
+        <!-- Logged In Friends Body -->
+        <div id="friends-main-body" class="hidden space-y-4">
+          <!-- Sub-tabs inside Friends -->
+          <div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl theme-card">
+            <button type="button" data-ftab="board" class="ftab-btn py-2 rounded-xl text-[11px] font-bold theme-accent-btn cursor-pointer" data-i18n="ftab_board">好友榜</button>
+            <button type="button" data-ftab="cofocus" class="ftab-btn py-2 rounded-xl text-[11px] font-semibold theme-muted cursor-pointer" data-i18n="ftab_cofocus">一起專注</button>
+            <button type="button" data-ftab="chat" class="ftab-btn py-2 rounded-xl text-[11px] font-semibold theme-muted cursor-pointer" data-i18n="ftab_chat">發訊息</button>
+            <button type="button" data-ftab="profile" class="ftab-btn py-2 rounded-xl text-[11px] font-semibold theme-muted cursor-pointer" data-i18n="ftab_profile">我的主頁</button>
+          </div>
+
+          <!-- Sub-panel 1: 好友榜 -->
+          <div id="fpanel-board" class="fpanel space-y-3">
+            <div class="theme-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[11px] theme-muted" data-i18n="lbl_my_fcode">我的專屬好友碼</p>
+                <p id="my-friend-code" class="text-base font-extrabold tracking-widest tabular-nums theme-accent-text">------</p>
+              </div>
+              <button id="copy-fcode-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_copy_fcode">複製好友碼</button>
+            </div>
+
+            <form id="add-friend-form" class="flex gap-2">
+              <input id="friend-code-input" type="text" maxlength="12" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl text-sm uppercase theme-input" data-i18n-placeholder="ph_friend_code" placeholder="輸入朋友的好友碼 (如 SN8A2K)" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer" data-i18n="btn_add_friend">加好友</button>
+            </form>
+
+            <div id="friend-requests-wrap" class="hidden theme-card rounded-2xl p-3 space-y-2">
+              <p class="text-xs font-bold theme-accent-text" data-i18n="lbl_friend_reqs">待確認的好友邀請</p>
+              <div id="friend-requests-list" class="space-y-2"></div>
+            </div>
+
+            <div class="theme-card rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-bold" data-i18n="lbl_friends_board">今日打卡榜（點擊看個人主頁）</p>
+                <span id="friends-count-badge" class="text-[11px] theme-muted tabular-nums">0 人</span>
+              </div>
+              <div id="friends-board-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- Sub-panel 2: 一起專注 -->
+          <div id="fpanel-cofocus" class="fpanel hidden space-y-3">
+            <div class="theme-card rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-extrabold" data-i18n="cofocus_title">好友同步自習室</p>
+                  <p class="text-[11px] theme-muted" data-i18n="cofocus_desc">輸入相同房間碼，就能看到彼此是否正在專注並一起計時。</p>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <input id="cofocus-room-input" type="text" maxlength="16" class="flex-1 min-w-0 px-3 py-2 rounded-xl text-sm uppercase theme-input" placeholder="輸入或建立房間碼 (如 NINI01)" />
+                <button id="cofocus-join-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer">加入房間</button>
+                <button id="cofocus-leave-btn" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-bold theme-soft shrink-0 cursor-pointer">離開</button>
+              </div>
+              <div id="cofocus-active-bar" class="hidden p-3 rounded-xl theme-soft flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[11px] theme-muted">目前房間：<span id="cofocus-room-label" class="font-extrabold theme-accent-text"></span></p>
+                  <p id="cofocus-my-status" class="text-[11px] theme-muted truncate">尚未開始計時</p>
+                </div>
+                <button id="cofocus-start-timer-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer">一起開始專注</button>
+              </div>
+            </div>
+
+            <div class="theme-card rounded-2xl p-3.5 space-y-2">
+              <p class="text-xs font-bold">房間內的好友動態</p>
+              <div id="cofocus-members-list" class="space-y-2">
+                <p class="text-xs theme-muted text-center py-4">加入房間後，可即時查看一起專注的好友</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-panel 3: 發訊息 (Instagram DM Style) -->
+          <div id="fpanel-chat" class="fpanel hidden space-y-3">
+            <!-- View A: Friends DM List + IG Notes -->
+            <div id="chat-list-view" class="space-y-3">
+              <!-- IG-style Study Notes Strip -->
+              <div class="theme-card rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-bold theme-muted">今日學習便簽（點擊寫下狀態）</p>
+                  <button id="edit-my-note-btn" type="button" class="text-[11px] font-bold theme-accent-text cursor-pointer">+ 我的便簽</button>
+                </div>
+                <form id="my-note-form" class="hidden flex gap-2">
+                  <input id="my-note-input" type="text" maxlength="20" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl text-xs theme-input" placeholder="寫下今日學習狀態 (最多20字)..." />
+                  <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer">發布</button>
+                </form>
+                <div id="chat-notes-strip" class="flex items-start gap-3 overflow-x-auto pb-1 pt-2"></div>
+              </div>
+
+              <!-- Search + Friend DM List -->
+              <div class="theme-card rounded-2xl p-3 space-y-2.5">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 theme-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="chat-search-input" type="text" class="w-full pl-8 pr-3 py-2 rounded-xl text-xs theme-input" placeholder="搜尋好友..." />
+                </div>
+                <div id="chat-threads-list" class="divide-y divide-[var(--border-color)]">
+                  <p class="text-center text-xs theme-muted py-6">載入好友列表中...</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- View B: Individual Chat Room -->
+            <div id="chat-thread-view" class="hidden theme-card rounded-2xl overflow-hidden flex flex-col">
+              <div class="p-3 border-b border-[var(--border-color)] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <button id="chat-back-btn" type="button" class="p-1.5 rounded-xl theme-soft cursor-pointer shrink-0">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <div id="chat-peer-avatar" class="w-9 h-9 rounded-full theme-soft bg-cover bg-center flex items-center justify-center shrink-0 overflow-hidden">
+                    <i data-lucide="user" class="w-4 h-4 theme-muted"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <p id="chat-peer-name" class="text-xs font-extrabold truncate">Friend</p>
+                    <p id="chat-peer-status" class="text-[10px] theme-muted truncate">點擊聊天</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="chat-nudge-btn" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold theme-soft cursor-pointer" title="拍一拍督促學習">👋 拍一拍</button>
+                  <button id="chat-view-profile-btn" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold theme-accent-btn cursor-pointer">主頁</button>
+                </div>
+              </div>
+
+              <div id="chat-messages-box" class="h-72 overflow-y-auto space-y-2.5 p-3 theme-soft">
+                <p class="text-center text-xs theme-muted py-8">打個招呼開始聊天吧！</p>
+              </div>
+
+              <!-- Quick Study Cheers -->
+              <div class="px-3 pt-2 flex items-center gap-1.5 overflow-x-auto">
+                <button type="button" data-quick-msg="加油！一起衝刺 🔥" class="px-2.5 py-1 rounded-full text-[10px] font-semibold theme-soft shrink-0 cursor-pointer">加油！🔥</button>
+                <button type="button" data-quick-msg="一起開專注吧 ⏱️" class="px-2.5 py-1 rounded-full text-[10px] font-semibold theme-soft shrink-0 cursor-pointer">一起專注 ⏱️</button>
+                <button type="button" data-quick-msg="今日已打卡 ✅" class="px-2.5 py-1 rounded-full text-[10px] font-semibold theme-soft shrink-0 cursor-pointer">今日已打卡 ✅</button>
+                <button type="button" data-quick-msg="記得起來喝水休息 ☕" class="px-2.5 py-1 rounded-full text-[10px] font-semibold theme-soft shrink-0 cursor-pointer">喝水休息 ☕</button>
+              </div>
+
+              <form id="chat-send-form" class="p-3 flex gap-2">
+                <input id="chat-message-input" type="text" maxlength="300" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl text-sm theme-input" placeholder="傳送訊息..." />
+                <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer">傳送</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Sub-panel 4: 我的主頁 -->
+          <div id="fpanel-profile" class="fpanel hidden space-y-3">
+            <!-- Cover + Avatar Preview Card -->
+            <div class="theme-card rounded-2xl overflow-hidden">
+              <div id="my-profile-cover" class="relative h-28 bg-cover bg-center" style="background-color:var(--bg-soft);">
+                <label class="absolute right-2.5 bottom-2.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-black/60 text-white backdrop-blur-xs cursor-pointer flex items-center gap-1">
+                  <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                  <span>更換背景</span>
+                  <input id="my-cover-input" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+              <div class="px-4 pb-4 -mt-8 relative flex items-end justify-between gap-3">
+                <div class="relative">
+                  <div id="my-profile-avatar" class="w-16 h-16 rounded-2xl border-2 border-[var(--bg-card)] bg-[var(--bg-soft)] bg-cover bg-center flex items-center justify-center overflow-hidden shadow-md">
+                    <i data-lucide="user" class="w-7 h-7 theme-muted"></i>
+                  </div>
+                  <label class="absolute -right-1 -bottom-1 w-6 h-6 rounded-full theme-accent-btn flex items-center justify-center cursor-pointer shadow">
+                    <i data-lucide="camera" class="w-3 h-3"></i>
+                    <input id="my-avatar-input" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+                <button id="save-my-profile-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer">儲存主頁設定</button>
+              </div>
+            </div>
+
+            <!-- Name & Bio -->
+            <div class="theme-card rounded-2xl p-4 space-y-3">
+              <div>
+                <label class="block text-[11px] theme-muted mb-1">帳號名稱</label>
+                <input id="my-profile-name-input" type="text" maxlength="24" class="w-full px-3 py-2 rounded-xl text-sm theme-input" placeholder="你的暱稱" />
+              </div>
+              <div>
+                <label class="block text-[11px] theme-muted mb-1">個人簡介</label>
+                <textarea id="my-profile-bio-input" rows="2" maxlength="120" class="w-full px-3 py-2 rounded-xl text-sm theme-input resize-none" placeholder="寫一句學習座右銘或目標（例如：2027 EJU 衝刺中！）"></textarea>
+              </div>
+            </div>
+
+            <!-- Privacy Toggles -->
+            <div class="theme-card rounded-2xl p-4 space-y-2.5">
+              <p class="text-xs font-extrabold">個人主頁公開設定（可選擇對好友隱藏哪些數據）</p>
+              <label class="flex items-center justify-between py-1.5 text-xs cursor-pointer">
+                <span>顯示連續打卡天數</span>
+                <input type="checkbox" id="priv-streak" class="accent-[var(--accent)] w-4 h-4" checked />
+              </label>
+              <label class="flex items-center justify-between py-1.5 text-xs cursor-pointer">
+                <span>顯示累計打卡天數</span>
+                <input type="checkbox" id="priv-total-days" class="accent-[var(--accent)] w-4 h-4" checked />
+              </label>
+              <label class="flex items-center justify-between py-1.5 text-xs cursor-pointer">
+                <span>顯示今日學習時長</span>
+                <input type="checkbox" id="priv-today-mins" class="accent-[var(--accent)] w-4 h-4" checked />
+              </label>
+              <label class="flex items-center justify-between py-1.5 text-xs cursor-pointer">
+                <span>顯示累計學習時長</span>
+                <input type="checkbox" id="priv-total-hours" class="accent-[var(--accent)] w-4 h-4" checked />
+              </label>
+              <label class="flex items-center justify-between py-1.5 text-xs cursor-pointer">
+                <span>顯示背單詞總字數</span>
+                <input type="checkbox" id="priv-vocab-words" class="accent-[var(--accent)] w-4 h-4" checked />
+              </label>
+            </div>
+
+            <!-- My Homepage Guestbook -->
+            <div class="theme-card rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-extrabold">好友給我的留言板</p>
+                <span id="my-guestbook-count" class="text-[11px] theme-muted tabular-nums">0 則</span>
+              </div>
+              <div id="my-guestbook-list" class="space-y-2">
+                <p class="text-xs theme-muted text-center py-3">還沒有好友留言</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="tab-stats" class="tab-panel hidden space-y-4">
         <!-- Calendar -->
         <section data-zone="4" class="theme-card zone-card rounded-2xl p-4">
@@ -600,9 +838,9 @@
       </div>
     </main>
 
-    <!-- Bottom Tab Bar (5 Tabs: To-Do | Vocab | HOME (center) | Stats | Settings) -->
+    <!-- Bottom Tab Bar (6 Tabs: To-Do | Vocab | HOME | Friends | Stats | Settings) -->
     <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 theme-header border-t border-[var(--border-color)] safe-bottom">
-      <div class="grid grid-cols-5 pt-1.5">
+      <div class="grid grid-cols-6 pt-1.5">
         <button type="button" data-tab="todo" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-muted cursor-pointer">
           <i data-lucide="list-todo" class="w-5 h-5"></i>
           <span class="text-[10px] font-semibold" data-i18n="nav_todo">To-Do</span>
@@ -614,6 +852,10 @@
         <button type="button" data-tab="home" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-accent-text cursor-pointer">
           <i data-lucide="home" class="w-5 h-5"></i>
           <span class="text-[10px] font-bold" data-i18n="nav_home">主頁</span>
+        </button>
+        <button type="button" data-tab="friends" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-muted cursor-pointer">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold" data-i18n="nav_friends">好友</span>
         </button>
         <button type="button" data-tab="stats" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 theme-muted cursor-pointer">
           <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
@@ -800,6 +1042,97 @@
       </div>
       <textarea id="sync-code-textarea" rows="4" class="w-full px-3 py-2 rounded-xl text-xs theme-input resize-none" placeholder="StudyNini:..."></textarea>
       <button id="apply-sync-code-btn" type="button" class="w-full py-3 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer" data-i18n="btn_confirm">確認</button>
+    </div>
+  </div>
+
+  <!-- Friend Personal Homepage Modal -->
+  <div id="friend-profile-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div id="fp-cover" class="relative h-32 bg-cover bg-center shrink-0" style="background-color:var(--bg-soft);">
+        <button id="close-fp-modal" type="button" class="absolute top-3 right-3 p-1.5 rounded-full bg-black/55 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="px-5 pb-5 overflow-y-auto space-y-4">
+        <div class="-mt-9 flex items-end justify-between gap-2 relative">
+          <div id="fp-avatar" class="w-18 h-18 rounded-2xl border-2 border-[var(--bg-card)] bg-[var(--bg-soft)] bg-cover bg-center flex items-center justify-center overflow-hidden shadow-md">
+            <i data-lucide="user" class="w-8 h-8 theme-muted"></i>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="fp-nudge-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold theme-soft cursor-pointer">👋 拍一拍</button>
+            <button id="fp-chat-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              <span>聊天</span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="fp-username" class="text-base font-extrabold">User</h3>
+            <span id="fp-fcode" class="text-[10px] px-2 py-0.5 rounded-full theme-soft theme-muted tabular-nums">------</span>
+            <span id="fp-note-pill" class="hidden text-[10px] px-2 py-0.5 rounded-full theme-badge"></span>
+          </div>
+          <p id="fp-bio" class="text-xs theme-muted mt-1 leading-relaxed">這個人還沒有填寫個人簡介</p>
+        </div>
+        <div id="fp-stats-grid" class="grid grid-cols-2 gap-2.5"></div>
+
+        <!-- Friend Homepage Guestbook -->
+        <div class="pt-2 border-t border-[var(--border-color)] space-y-2.5">
+          <p class="text-xs font-extrabold">主頁留言板</p>
+          <form id="fp-guestbook-form" class="flex gap-2">
+            <input id="fp-guestbook-input" type="text" maxlength="160" class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs theme-input" placeholder="給好友留句鼓勵的話..." />
+            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold theme-accent-btn shrink-0 cursor-pointer">留言</button>
+          </form>
+          <div id="fp-guestbook-list" class="space-y-2 max-h-44 overflow-y-auto">
+            <p class="text-xs theme-muted text-center py-2">還沒有留言，搶沙發吧！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Countdown Time Picker Modal -->
+  <div id="custom-timer-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs">
+    <div class="theme-card rounded-t-3xl sm:rounded-2xl w-full max-w-[430px] p-5 pb-8 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="clock" class="w-4 h-4 theme-accent-text"></i>
+          <h3 class="text-sm font-extrabold">自訂專注倒計時（每 5 分鐘）</h3>
+        </div>
+        <button id="close-custom-timer-modal" type="button" class="p-1.5 rounded-lg theme-muted cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Center Circle Display -->
+      <div class="flex flex-col items-center justify-center py-1">
+        <div class="relative w-48 h-48 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 180 180">
+            <circle cx="90" cy="90" r="78" fill="none" stroke="var(--border-color)" stroke-width="8" opacity="0.45"></circle>
+            <circle id="custom-timer-arc" cx="90" cy="90" r="78" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="490.09" stroke-dashoffset="380" style="transition: stroke-dashoffset 0.15s ease;"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span class="text-[10px] font-bold uppercase tracking-widest theme-muted">專注時長</span>
+            <div class="flex items-baseline gap-1 mt-0.5">
+              <span id="custom-timer-mins-val" class="text-5xl font-extrabold tabular-nums theme-accent-text">35</span>
+              <span class="text-xs font-bold theme-muted">分</span>
+            </div>
+            <span id="custom-timer-hhmm" class="text-[11px] theme-muted tabular-nums mt-1">00:35:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizontal Left/Right Swipeable Ruler + Slider (5 min steps) -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between text-[11px] theme-muted px-1">
+          <span>5 分</span>
+          <span class="font-semibold theme-accent-text">← 左右滑動選擇時間 →</span>
+          <span>180 分</span>
+        </div>
+        <input id="custom-timer-slider" type="range" min="5" max="180" step="5" value="35" class="w-full accent-[var(--accent)] h-2 rounded-lg cursor-pointer" />
+        <div id="custom-timer-ruler" class="flex items-center gap-1.5 overflow-x-auto pb-1.5 pt-0.5 select-none"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="custom-timer-cancel-btn" type="button" class="py-3 rounded-xl text-xs font-bold theme-soft cursor-pointer">取消</button>
+        <button id="custom-timer-apply-btn" type="button" class="py-3 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer">確認設定</button>
+      </div>
     </div>
   </div>
 
@@ -1005,7 +1338,7 @@
           settings_title: '數據管理與備份', btn_copy_code: '複製同步碼（快速傳給另一台設備）', btn_paste_code: '貼上同步碼恢復數據',
           btn_export: '匯出 JSON 備份', btn_import: '匯入 JSON 備份', btn_reset_all: '清空所有數據',
           msg_confirm_reset: '確定要清空所有數據嗎？', btn_cancel: '取消', btn_confirm: '確認',
-          nav_todo: 'To-Do', nav_vocab: '單字', nav_home: '主頁', nav_stats: '統計', nav_settings: '設置',
+          nav_todo: 'To-Do', nav_vocab: '單字', nav_home: '主頁', nav_friends: '好友', nav_stats: '統計', nav_settings: '設置', ftab_board: '好友榜', ftab_cofocus: '一起專注', ftab_chat: '發訊息', ftab_profile: '我的主頁', btn_refresh: '重新整理',
           modal_checkin_title: '記錄學習打卡', lbl_date: '日期', lbl_duration: '時長（分鐘）', lbl_subject: '學習科目', lbl_note: '學習筆記（選填）', btn_complete_checkin: '完成打卡',
           summary_title: 'Study Nini 學習總結', sum_weekly: '星期總結', sum_monthly: '月度總結', sum_yearly: '年度總結',
           btn_login: '登入', btn_register: '註冊新帳號', btn_logout: '登出', sec_account: '雲端帳號與永久同步',
@@ -1013,6 +1346,10 @@
           btn_login_register: '登入 / 註冊帳號', btn_sync_now: '立即同步雲端', btn_pull_now: '從雲端恢復',
           sb_cfg_toggle: 'Supabase 連線設定（站長/測試用）', modal_auth_title: 'Study Nini 雲端帳號',
           lbl_username: '帳號名 / 暱稱', lbl_password: '密碼（至少 6 位）',
+          sec_friends: '好友一起學 · 打卡榜', friends_card_sub: '加好友互相督促，查看今日學習打卡', btn_open_friends: '進入',
+          friends_need_login: '請先登入雲端帳號，才能使用好友碼加好友與查看即時打卡榜。',
+          lbl_my_fcode: '我的專屬好友碼', btn_copy_fcode: '複製好友碼', ph_friend_code: '輸入朋友的好友碼', btn_add_friend: '加好友',
+          lbl_friend_reqs: '待確認的好友邀請', lbl_friends_board: '今日學習打卡榜', btn_accept: '接受', btn_decline: '婉拒',
           weekdays: ['一', '二', '三', '四', '五', '六', '日']
         },
         'en': {
@@ -1041,7 +1378,7 @@
           settings_title: 'Data & Backup', btn_copy_code: 'Copy Sync Code', btn_paste_code: 'Paste Sync Code',
           btn_export: 'Export JSON', btn_import: 'Import JSON', btn_reset_all: 'Reset Data',
           msg_confirm_reset: 'Clear all study data?', btn_cancel: 'Cancel', btn_confirm: 'Confirm',
-          nav_todo: 'To-Do', nav_vocab: 'Vocab', nav_home: 'Home', nav_stats: 'Stats', nav_settings: 'Settings',
+          nav_todo: 'To-Do', nav_vocab: 'Vocab', nav_home: 'Home', nav_friends: 'Friends', nav_stats: 'Stats', nav_settings: 'Settings', ftab_board: 'Board', ftab_cofocus: 'Co-Focus', ftab_chat: 'Chat', ftab_profile: 'My Page', btn_refresh: 'Refresh',
           modal_checkin_title: 'Log Study', lbl_date: 'Date', lbl_duration: 'Minutes', lbl_subject: 'Subject', lbl_note: 'Notes', btn_complete_checkin: 'Complete',
           summary_title: 'Study Nini Summary', sum_weekly: 'Weekly', sum_monthly: 'Monthly', sum_yearly: 'Annual',
           btn_login: 'Log In', btn_register: 'Sign Up', btn_logout: 'Log Out', sec_account: 'Cloud Account & Sync',
@@ -1049,6 +1386,10 @@
           btn_login_register: 'Log In / Sign Up', btn_sync_now: 'Sync Now', btn_pull_now: 'Restore Cloud',
           sb_cfg_toggle: 'Supabase Config (Admin / Test)', modal_auth_title: 'Study Nini Cloud Account',
           lbl_username: 'Username / Nickname', lbl_password: 'Password (min 6 chars)',
+          sec_friends: 'Study With Friends', friends_card_sub: 'Add friends and track daily check-ins together', btn_open_friends: 'Open',
+          friends_need_login: 'Please sign in first to add friends and view the live study leaderboard.',
+          lbl_my_fcode: 'My Friend Code', btn_copy_fcode: 'Copy Code', ph_friend_code: 'Enter friend code', btn_add_friend: 'Add',
+          lbl_friend_reqs: 'Friend Requests', lbl_friends_board: 'Today Study Check-ins', btn_accept: 'Accept', btn_decline: 'Decline',
           weekdays: ['M', 'T', 'W', 'T', 'F', 'S', 'S']
         },
         'ja': {
@@ -1077,7 +1418,7 @@
           settings_title: 'データ管理', btn_copy_code: '同期コードをコピー', btn_paste_code: '同期コードから復元',
           btn_export: 'JSON出力', btn_import: 'JSON読込', btn_reset_all: '全削除',
           msg_confirm_reset: '全データを削除しますか？', btn_cancel: 'キャンセル', btn_confirm: '確認',
-          nav_todo: 'To-Do', nav_vocab: '単語', nav_home: 'ホーム', nav_stats: '統計', nav_settings: '設定',
+          nav_todo: 'To-Do', nav_vocab: '単語', nav_home: 'ホーム', nav_friends: 'フレンド', nav_stats: '統計', nav_settings: '設定', ftab_board: 'ランキング', ftab_cofocus: '一緒に集中', ftab_chat: 'メッセージ', ftab_profile: 'マイページ', btn_refresh: '更新',
           modal_checkin_title: '学習を記録', lbl_date: '日付', lbl_duration: '時間（分）', lbl_subject: '科目', lbl_note: 'メモ', btn_complete_checkin: '完了',
           summary_title: 'Study Nini まとめ', sum_weekly: '週間', sum_monthly: '月間', sum_yearly: '年間',
           btn_login: 'ログイン', btn_register: '新規登録', btn_logout: 'ログアウト', sec_account: 'クラウドアカウント同期',
@@ -1085,6 +1426,10 @@
           btn_login_register: 'ログイン / 新規登録', btn_sync_now: '今すぐ同期', btn_pull_now: 'クラウド復元',
           sb_cfg_toggle: 'Supabase 接続設定（管理者用）', modal_auth_title: 'Study Nini クラウドアカウント',
           lbl_username: 'ユーザー名', lbl_password: 'パスワード（6文字以上）',
+          sec_friends: 'フレンド学習ボード', friends_card_sub: '友達を追加して今日の勉強記録を共有しよう', btn_open_friends: '開く',
+          friends_need_login: 'フレンド機能を使うにはクラウドアカウントにログインしてください。',
+          lbl_my_fcode: '自分のフレンドコード', btn_copy_fcode: 'コピー', ph_friend_code: 'フレンドコードを入力', btn_add_friend: '追加',
+          lbl_friend_reqs: '承認待ちリクエスト', lbl_friends_board: '今日の学習ランキング', btn_accept: '承認', btn_decline: '拒否',
           weekdays: ['月', '火', '水', '木', '金', '土', '日']
         }
       };
@@ -1244,19 +1589,38 @@
         }).join('');
       }
 
+      function getSmartVocabCategory() {
+        const cats = state.todoCategories || [];
+        return cats.find(c => /toefl|單字|单词|英語|english|vocab/i.test(c)) || cats[cats.length - 1] || '通用';
+      }
+
       function syncVocabToTodo() {
         if (!state.vocabAutoSync) return;
-        const today = getTodayStr();
+        const smartCat = getSmartVocabCategory();
+        let changed = false;
         state.vocabGroups.forEach(g => {
           EBBINGHAUS_DAYS.forEach(dayOffset => {
-            if (dateStrOffset(g.dateLearned, dayOffset) === today && !(g.reviewedDays||[]).includes(dayOffset)) {
-              const tid = `vtask_${g.id}_${dayOffset}`;
-              if (!state.tasks.some(tk => tk.id === tid)) {
-                state.tasks.unshift({ id: tid, title: `📖 ${g.name} (${g.count} · D+${dayOffset})`, date: today, status: 'todo', vocabRef: { groupId: g.id, dayOffset } });
-              }
+            const dueDate = dateStrOffset(g.dateLearned, dayOffset);
+            const tid = `vtask_${g.id}_${dayOffset}`;
+            const isReviewed = (g.reviewedDays || []).includes(dayOffset);
+            const existing = state.tasks.find(tk => tk.id === tid);
+            if (!existing && !isReviewed) {
+              state.tasks.unshift({
+                id: tid,
+                title: `📖 複習 ${g.name} (${g.count}詞 · D+${dayOffset})`,
+                date: dueDate,
+                category: smartCat,
+                status: 'todo',
+                vocabRef: { groupId: g.id, dayOffset }
+              });
+              changed = true;
+            } else if (existing && isReviewed && existing.status !== 'done') {
+              existing.status = 'done';
+              changed = true;
             }
           });
         });
+        if (changed) saveState();
       }
 
       function getRelDay(ds) {
@@ -1716,6 +2080,7 @@
           });
           if (activeTab === 'stats') { renderSubjectsAndCharts(); renderCalendarAndLogs(); }
           if (activeTab === 'vocab') { renderEbbinghausChart(); }
+          if (activeTab === 'friends') { loadFriendsData(); renderMyProfileTab(); }
         });
       });
 
@@ -1723,12 +2088,21 @@
       let inBreakMode = false, breakSec = 300, breakInterval = null;
 
       function updatePresetButtons() {
+        let matched = false;
         document.querySelectorAll('#timer-presets .preset-btn').forEach(b => {
           const isActive = Number(b.dataset.mins) === timerPresetMins;
+          if (isActive) matched = true;
           b.className = isActive
             ? 'preset-btn py-1.5 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer'
             : 'preset-btn py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer';
         });
+        const customBtn = document.getElementById('open-custom-timer-btn');
+        if (customBtn) {
+          customBtn.textContent = matched ? '自訂' : `${timerPresetMins}m`;
+          customBtn.className = !matched
+            ? 'py-1.5 rounded-xl text-xs font-bold theme-accent-btn cursor-pointer'
+            : 'py-1.5 rounded-xl text-xs font-medium theme-soft cursor-pointer';
+        }
       }
 
       function stopBreakTimer() {
@@ -1789,11 +2163,100 @@
       updateNowClock();
       setInterval(updateNowClock, 1000);
 
+      const ACTIVE_TIMER_KEY = 'study_nini_active_timer_v1';
+      let timerEndAt = 0, stopwatchStartedAt = 0, breakEndAt = 0, timerPlannedMins = 25, timerSessionSubjectId = '';
+
+      function saveActiveTimerState(extra = {}) {
+        try {
+          localStorage.setItem(ACTIVE_TIMER_KEY, JSON.stringify({
+            mode: timerMode,
+            running: timerRunning,
+            inBreakMode,
+            timerSec,
+            breakSec,
+            endAt: timerEndAt,
+            startedAt: stopwatchStartedAt,
+            breakEndAt,
+            plannedMins: timerPlannedMins,
+            presetMins: timerPresetMins,
+            subjectId: timerSessionSubjectId || document.getElementById('timer-subject-select').value,
+            ...extra
+          }));
+        } catch {}
+      }
+
+      function clearActiveTimerState() {
+        timerEndAt = 0; stopwatchStartedAt = 0; breakEndAt = 0;
+        try { localStorage.removeItem(ACTIVE_TIMER_KEY); } catch {}
+      }
+
+      function completeCountdownSession(mins, subjectId) {
+        const loggedMins = Math.max(1, Number(mins) || timerPresetMins || 25);
+        const subId = subjectId || document.getElementById('timer-subject-select').value || (state.subjects[0] && state.subjects[0].id) || '';
+        state.checkins.push({
+          id: 'chk_' + Date.now(),
+          date: getTodayStr(),
+          duration: loggedMins,
+          subjectId: subId,
+          note: '專注倒計時自動打卡',
+          createdAt: Date.now()
+        });
+        saveState();
+        renderAll();
+        if (typeof syncPublicProfile === 'function') syncPublicProfile();
+        resetTimer();
+        closeFocusOverlay();
+        showToast(`⏰ 專注結束！已自動將 ${loggedMins} 分鐘計入今日累計時長`);
+        if (typeof confetti === 'function') confetti({ particleCount: 55, spread: 60 });
+      }
+
+      function syncTimerWithWallClock() {
+        if (inBreakMode && breakEndAt > 0) {
+          const remBreak = Math.max(0, Math.ceil((breakEndAt - Date.now()) / 1000));
+          breakSec = remBreak;
+          updateFocusOverlayUI();
+          if (remBreak <= 0) {
+            stopBreakTimer();
+            updateTimerDisplay();
+            saveActiveTimerState({ inBreakMode: false, breakEndAt: 0 });
+            const bm = document.getElementById('break-done-modal');
+            bm.classList.remove('hidden'); bm.classList.add('flex');
+            lucide.createIcons();
+          }
+          return;
+        }
+        if (!timerRunning) return;
+        if (timerMode === 'countdown' && timerEndAt > 0) {
+          const rem = Math.ceil((timerEndAt - Date.now()) / 1000);
+          if (rem <= 0) {
+            const minsToLog = timerPlannedMins || timerPresetMins;
+            const subToLog = timerSessionSubjectId;
+            completeCountdownSession(minsToLog, subToLog);
+            return;
+          }
+          timerSec = rem;
+          updateTimerDisplay();
+        } else if (timerMode === 'stopwatch' && stopwatchStartedAt > 0) {
+          timerSec = Math.max(0, Math.floor((Date.now() - stopwatchStartedAt) / 1000));
+          updateTimerDisplay();
+        }
+      }
+
       function stopTimer() {
+        if (timerRunning) {
+          if (timerMode === 'countdown' && timerEndAt > 0) {
+            timerSec = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+          } else if (timerMode === 'stopwatch' && stopwatchStartedAt > 0) {
+            timerSec = Math.max(0, Math.floor((Date.now() - stopwatchStartedAt) / 1000));
+          }
+        }
         if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
         timerRunning = false;
+        timerEndAt = 0; stopwatchStartedAt = 0;
+        saveActiveTimerState({ running: false, endAt: 0, startedAt: 0 });
         document.getElementById('timer-start-btn').innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>${t('timer_resume')}</span>`;
         updateFocusOverlayUI();
+        if (typeof syncPublicProfile === 'function') syncPublicProfile();
         lucide.createIcons();
       }
 
@@ -1802,48 +2265,95 @@
         stopBreakTimer();
         inBreakMode = true;
         breakSec = 300;
+        breakEndAt = Date.now() + 300 * 1000;
+        saveActiveTimerState({ inBreakMode: true, breakEndAt, running: false });
         updateFocusOverlayUI();
         lucide.createIcons();
-        breakInterval = setInterval(() => {
-          breakSec--;
-          updateFocusOverlayUI();
-          if (breakSec <= 0) {
-            stopBreakTimer();
-            updateTimerDisplay();
-            const bm = document.getElementById('break-done-modal');
-            bm.classList.remove('hidden'); bm.classList.add('flex');
-            lucide.createIcons();
-          }
-        }, 1000);
+        breakInterval = setInterval(syncTimerWithWallClock, 1000);
       }
 
       function resetTimer() {
         stopBreakTimer();
-        stopTimer();
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        timerRunning = false;
+        timerPlannedMins = timerPresetMins;
         timerSec = timerMode === 'countdown' ? timerPresetMins * 60 : 0;
+        clearActiveTimerState();
         updateTimerDisplay();
         document.getElementById('timer-start-btn').innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>${t('timer_start')}</span>`;
+        if (typeof syncPublicProfile === 'function') syncPublicProfile();
         lucide.createIcons();
       }
 
       function startStudyTimer() {
         stopBreakTimer();
+        breakEndAt = 0;
         if (timerRunning) return;
         timerRunning = true;
+        timerSessionSubjectId = document.getElementById('timer-subject-select').value;
+        if (timerMode === 'countdown') {
+          if (!timerPlannedMins || timerSec === timerPresetMins * 60) timerPlannedMins = timerPresetMins;
+          timerEndAt = Date.now() + timerSec * 1000;
+        } else {
+          stopwatchStartedAt = Date.now() - timerSec * 1000;
+        }
+        saveActiveTimerState({ running: true, inBreakMode: false, breakEndAt: 0 });
         document.getElementById('timer-start-btn').innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>${t('timer_pause')}</span>`;
         updateTimerDisplay();
+        if (typeof syncPublicProfile === 'function') syncPublicProfile();
         lucide.createIcons();
-        timerInterval = setInterval(() => {
-          if (timerMode === 'countdown') {
-            timerSec--;
-            updateTimerDisplay();
-            if (timerSec <= 0) { stopTimer(); showToast('⏰ Time up!'); }
-          } else {
-            timerSec++;
-            updateTimerDisplay();
-          }
-        }, 1000);
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(syncTimerWithWallClock, 1000);
       }
+
+      function restoreActiveTimer() {
+        try {
+          const raw = localStorage.getItem(ACTIVE_TIMER_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (!saved) return;
+          timerMode = saved.mode || 'countdown';
+          timerPresetMins = Number(saved.presetMins) || 25;
+          timerPlannedMins = Number(saved.plannedMins) || timerPresetMins;
+          timerSessionSubjectId = saved.subjectId || '';
+          if (saved.inBreakMode && saved.breakEndAt) {
+            inBreakMode = true;
+            breakEndAt = saved.breakEndAt;
+            timerSec = Number(saved.timerSec) || timerPresetMins * 60;
+            openFocusOverlay();
+            breakInterval = setInterval(syncTimerWithWallClock, 1000);
+            syncTimerWithWallClock();
+            return;
+          }
+          if (saved.running) {
+            timerRunning = true;
+            if (timerMode === 'countdown' && saved.endAt) {
+              timerEndAt = saved.endAt;
+              const rem = Math.ceil((timerEndAt - Date.now()) / 1000);
+              if (rem <= 0) {
+                completeCountdownSession(timerPlannedMins, timerSessionSubjectId);
+                return;
+              }
+              timerSec = rem;
+            } else if (timerMode === 'stopwatch' && saved.startedAt) {
+              stopwatchStartedAt = saved.startedAt;
+              timerSec = Math.max(0, Math.floor((Date.now() - stopwatchStartedAt) / 1000));
+            }
+            document.getElementById('timer-start-btn').innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>${t('timer_pause')}</span>`;
+            updatePresetButtons();
+            updateTimerDisplay();
+            openFocusOverlay();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(syncTimerWithWallClock, 1000);
+          }
+        } catch {}
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') syncTimerWithWallClock();
+      });
+      window.addEventListener('pageshow', syncTimerWithWallClock);
+      window.addEventListener('focus', syncTimerWithWallClock);
 
       function openFocusOverlay() {
         updateNowClock();
@@ -1889,6 +2399,68 @@
           resetTimer();
         }
       });
+      let pickedCustomMins = 35;
+      function updateCustomTimerModalUI(mins) {
+        pickedCustomMins = Math.max(5, Math.min(180, Math.round(mins / 5) * 5));
+        document.getElementById('custom-timer-mins-val').textContent = pickedCustomMins;
+        const hrs = Math.floor(pickedCustomMins / 60);
+        const remM = pickedCustomMins % 60;
+        document.getElementById('custom-timer-hhmm').textContent = `${String(hrs).padStart(2,'0')}:${String(remM).padStart(2,'0')}:00`;
+        document.getElementById('custom-timer-slider').value = pickedCustomMins;
+        const C = 2 * Math.PI * 78;
+        const ratio = Math.max(0.03, pickedCustomMins / 180);
+        document.getElementById('custom-timer-arc').style.strokeDashoffset = String(C * (1 - ratio));
+        document.getElementById('custom-timer-apply-btn').textContent = `設定 ${pickedCustomMins} 分鐘倒計時`;
+        document.querySelectorAll('#custom-timer-ruler [data-cm]').forEach(el => {
+          const active = Number(el.dataset.cm) === pickedCustomMins;
+          el.className = active
+            ? 'px-2.5 py-1.5 rounded-xl text-xs font-extrabold theme-accent-btn shrink-0 cursor-pointer tabular-nums'
+            : 'px-2.5 py-1.5 rounded-xl text-xs font-medium theme-soft shrink-0 cursor-pointer tabular-nums';
+          if (active) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        });
+      }
+
+      (function buildCustomRuler() {
+        const ruler = document.getElementById('custom-timer-ruler');
+        let out = '';
+        for (let m = 5; m <= 180; m += 5) {
+          out += `<button type="button" data-cm="${m}" class="px-2.5 py-1.5 rounded-xl text-xs font-medium theme-soft shrink-0 cursor-pointer tabular-nums">${m}m</button>`;
+        }
+        ruler.innerHTML = out;
+        ruler.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cm]');
+          if (btn) updateCustomTimerModalUI(Number(btn.dataset.cm));
+        });
+      })();
+
+      document.getElementById('custom-timer-slider').addEventListener('input', (e) => {
+        updateCustomTimerModalUI(Number(e.target.value));
+      });
+      document.getElementById('open-custom-timer-btn').addEventListener('click', () => {
+        const initM = Math.max(5, Math.min(180, Math.round((timerPresetMins || 35) / 5) * 5));
+        const m = document.getElementById('custom-timer-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+        updateCustomTimerModalUI(initM);
+        lucide.createIcons();
+      });
+      document.getElementById('close-custom-timer-modal').addEventListener('click', () => {
+        const m = document.getElementById('custom-timer-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('custom-timer-cancel-btn').addEventListener('click', () => {
+        const m = document.getElementById('custom-timer-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('custom-timer-apply-btn').addEventListener('click', () => {
+        timerMode = 'countdown';
+        timerPresetMins = pickedCustomMins;
+        updatePresetButtons();
+        resetTimer();
+        const m = document.getElementById('custom-timer-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+        showToast(`已設定自訂倒計時：${pickedCustomMins} 分鐘`);
+      });
+
       document.getElementById('timer-start-btn').addEventListener('click', () => {
         if (!timerRunning) {
           startStudyTimer();
@@ -2235,12 +2807,22 @@
       document.getElementById('add-vocab-form').addEventListener('submit', (e) => {
         e.preventDefault(); const n = document.getElementById('vocab-group-name').value.trim(), c = Math.max(1, Number(document.getElementById('vocab-word-count').value)||50);
         if (!n) return; state.vocabGroups.unshift({ id: 'vg_'+Date.now(), name: n, count: c, dateLearned: getTodayStr(), reviewedDays: [] });
-        document.getElementById('vocab-group-name').value=''; saveState(); renderVocab(); renderTasks(); showToast('已記錄單字組');
+        document.getElementById('vocab-group-name').value='';
+        syncVocabToTodo();
+        saveState(); renderVocab(); renderTasks();
+        showToast(state.vocabAutoSync ? '已記錄單字組，並自動將 D+1/2/4/7/15/30 複習加入 To-Do！' : '已記錄單字組');
       });
       document.getElementById('vocab-due-list').addEventListener('click', (e) => {
         const b = e.target.closest('[data-vocab-done]'); if (!b) return;
-        const [gid, ds] = b.dataset.vocabDone.split(':'); const g = state.vocabGroups.find(x=>x.id===gid);
-        if (g) { g.reviewedDays = [...new Set([...(g.reviewedDays||[]), Number(ds)])]; saveState(); renderVocab(); renderTasks(); }
+        const [gid, ds] = b.dataset.vocabDone.split(':'); const dayNum = Number(ds);
+        const g = state.vocabGroups.find(x=>x.id===gid);
+        if (g) {
+          g.reviewedDays = [...new Set([...(g.reviewedDays||[]), dayNum])];
+          const linkedTask = state.tasks.find(tk => tk.id === `vtask_${gid}_${dayNum}`);
+          if (linkedTask) linkedTask.status = 'done';
+          saveState(); renderVocab(); renderTasks();
+          showToast('已完成複習並同步 To-Do');
+        }
       });
 
       // Habits & Sleep
@@ -2407,11 +2989,22 @@
 
       // Supabase Auth & Cloud Sync
       let authMode = 'login';
+      function cleanSbUrl(raw) {
+        const s = (raw || '').trim();
+        if (!s) return '';
+        try {
+          const u = new URL(s);
+          return u.origin;
+        } catch {
+          return s.replace(/\/+$/, '');
+        }
+      }
+
       function getSbConfig() {
         let local = {};
         try { local = JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}'); } catch {}
         return {
-          url: (HARDCODED_SUPABASE_URL || local.url || '').trim(),
+          url: cleanSbUrl(HARDCODED_SUPABASE_URL || local.url || ''),
           key: (HARDCODED_SUPABASE_ANON_KEY || local.key || '').trim()
         };
       }
@@ -2443,6 +3036,7 @@
             updated_at: new Date().toISOString()
           }, { onConflict: 'user_id' });
           if (error) throw error;
+          await syncPublicProfile();
           const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           document.getElementById('sb-sync-status').textContent = `☁️ ${ts}`;
           if (!silent) showToast('已同步儲存至雲端帳號');
@@ -2575,9 +3169,769 @@
         showToast('已儲存 Supabase 設定');
       });
 
+      // Friends System (Supabase study_nini_profiles + study_nini_friendships)
+      let myFriendCode = '';
+      let activeFriendsTab = 'board';
+      let cachedFriendProfiles = [];
+      let activeChatFriendId = '';
+
+      function deriveFriendCode(uid) {
+        return 'SN' + String(uid || '').replace(/-/g, '').slice(0, 6).toUpperCase();
+      }
+
+      function ensureProfileObj() {
+        if (!state.profile || typeof state.profile !== 'object') {
+          state.profile = {
+            bio: '',
+            avatar: '',
+            cover: '',
+            focusRoom: '',
+            privacy: { streak: true, totalDays: true, todayMins: true, totalHours: true, vocabWords: true }
+          };
+        }
+        if (!state.profile.privacy) {
+          state.profile.privacy = { streak: true, totalDays: true, todayMins: true, totalHours: true, vocabWords: true };
+        }
+        return state.profile;
+      }
+
+      function getTotalVocabWords() {
+        return (state.vocabGroups || []).reduce((sum, g) => sum + (Number(g.count ?? g.wordCount) || 0), 0);
+      }
+
+      function compressImageFile(file, maxW, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const scale = Math.min(1, maxW / img.width);
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function syncPublicProfile() {
+        if (!sbClient || !sbUser) return;
+        try {
+          const st = computeStats();
+          const prof = ensureProfileObj();
+          const uname = (sbUser.user_metadata && sbUser.user_metadata.username) || sbUser.email.split('@')[0];
+          myFriendCode = deriveFriendCode(sbUser.id);
+          const sortedLogs = [...state.checkins].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          const latest = sortedLogs[0];
+          const subObj = latest ? state.subjects.find(s => s.id === latest.subjectId) : null;
+          const activeSubId = document.getElementById('timer-subject-select').value;
+          const activeSub = state.subjects.find(s => s.id === activeSubId);
+          await sbClient.from('study_nini_profiles').upsert({
+            user_id: sbUser.id,
+            username: uname,
+            friend_code: myFriendCode,
+            today_mins: st.todayMins,
+            total_days: st.uniqueDays,
+            total_hours: Number(st.totalHours),
+            streak: st.streak,
+            vocab_words: getTotalVocabWords(),
+            last_subject: subObj ? subObj.name : '',
+            last_checkin_date: latest ? latest.date : '',
+            bio: prof.bio || '',
+            status_note: prof.statusNote || '',
+            avatar_url: prof.avatar || '',
+            cover_url: prof.cover || '',
+            privacy_json: prof.privacy,
+            focus_room: prof.focusRoom || '',
+            is_focusing: !!timerRunning,
+            focus_subject: activeSub ? activeSub.name : '',
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+        } catch {}
+      }
+
+      function renderMyProfileTab() {
+        const prof = ensureProfileObj();
+        const uname = (sbUser && sbUser.user_metadata && sbUser.user_metadata.username) || (sbUser && sbUser.email.split('@')[0]) || 'User';
+        document.getElementById('my-profile-name-input').value = uname;
+        document.getElementById('my-profile-bio-input').value = prof.bio || '';
+
+        const coverEl = document.getElementById('my-profile-cover');
+        coverEl.style.backgroundImage = prof.cover ? `url(${prof.cover})` : 'none';
+
+        const avEl = document.getElementById('my-profile-avatar');
+        if (prof.avatar) {
+          avEl.style.backgroundImage = `url(${prof.avatar})`;
+          avEl.innerHTML = '';
+        } else {
+          avEl.style.backgroundImage = 'none';
+          avEl.innerHTML = '<i data-lucide="user" class="w-7 h-7 theme-muted"></i>';
+        }
+
+        document.getElementById('priv-streak').checked = prof.privacy.streak !== false;
+        document.getElementById('priv-total-days').checked = prof.privacy.totalDays !== false;
+        document.getElementById('priv-today-mins').checked = prof.privacy.todayMins !== false;
+        document.getElementById('priv-total-hours').checked = prof.privacy.totalHours !== false;
+        document.getElementById('priv-vocab-words').checked = prof.privacy.vocabWords !== false;
+        lucide.createIcons();
+      }
+
+      let activeProfileModalUserId = '';
+      let cachedLastMessages = {};
+
+      async function loadGuestbookFor(targetUserId, listElId, countElId) {
+        const listEl = document.getElementById(listElId);
+        const countEl = countElId ? document.getElementById(countElId) : null;
+        if (!sbClient || !targetUserId || !listEl) return;
+        try {
+          const { data, error } = await sbClient
+            .from('study_nini_guestbook')
+            .select('*')
+            .eq('profile_user_id', targetUserId)
+            .order('created_at', { ascending: false })
+            .limit(30);
+          if (error) throw error;
+          if (countEl) countEl.textContent = `${(data || []).length} 則`;
+          if (!data || !data.length) {
+            listEl.innerHTML = '<p class="text-xs theme-muted text-center py-2">還沒有留言</p>';
+            return;
+          }
+          listEl.innerHTML = data.map(g => {
+            const dt = (g.created_at || '').slice(5, 16).replace('T', ' ');
+            return `
+              <div class="p-2.5 rounded-xl theme-soft space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-extrabold">${escapeHtml(g.author_name || '好友')}</span>
+                  <span class="text-[9px] theme-muted tabular-nums">${dt}</span>
+                </div>
+                <p class="text-xs leading-relaxed">${escapeHtml(g.content)}</p>
+              </div>`;
+          }).join('');
+        } catch {
+          listEl.innerHTML = '<p class="text-[11px] text-rose-400 text-center py-2">請先在 Supabase 建立 study_nini_guestbook 資料表</p>';
+        }
+      }
+
+      async function sendNudgeToFriend(friendUserId, friendName) {
+        if (!sbClient || !sbUser || !friendUserId) return;
+        try {
+          await sbClient.from('study_nini_messages').insert({
+            sender_id: sbUser.id,
+            receiver_id: friendUserId,
+            content: '👋 輕輕拍了你一下，提醒該開始專注學習囉！'
+          });
+          showToast(`已拍一拍提醒 ${friendName || '好友'}！`);
+          if (activeChatFriendId === friendUserId) loadChatMessages();
+        } catch {
+          showToast('傳送失敗');
+        }
+      }
+
+      function openFriendProfileModal(p) {
+        const modal = document.getElementById('friend-profile-modal');
+        activeProfileModalUserId = p.user_id;
+        const priv = (p && p.privacy_json) || { streak: true, totalDays: true, todayMins: true, totalHours: true, vocabWords: true };
+
+        const coverEl = document.getElementById('fp-cover');
+        coverEl.style.backgroundImage = p.cover_url ? `url(${p.cover_url})` : 'none';
+
+        const avEl = document.getElementById('fp-avatar');
+        if (p.avatar_url) {
+          avEl.style.backgroundImage = `url(${p.avatar_url})`;
+          avEl.innerHTML = '';
+        } else {
+          avEl.style.backgroundImage = 'none';
+          avEl.innerHTML = '<i data-lucide="user" class="w-8 h-8 theme-muted"></i>';
+        }
+
+        document.getElementById('fp-username').textContent = p.username || 'User';
+        document.getElementById('fp-fcode').textContent = p.friend_code || '';
+        const notePill = document.getElementById('fp-note-pill');
+        if (p.status_note) {
+          notePill.textContent = p.status_note;
+          notePill.classList.remove('hidden');
+        } else {
+          notePill.classList.add('hidden');
+        }
+        document.getElementById('fp-bio').textContent = p.bio ? p.bio : '這個人還沒有填寫個人簡介';
+
+        const items = [
+          { label: '連續打卡', show: priv.streak !== false, val: `${p.streak || 0} 天` },
+          { label: '累計天數', show: priv.totalDays !== false, val: `${p.total_days || 0} 天` },
+          { label: '今日時長', show: priv.todayMins !== false, val: `${p.today_mins || 0} 分` },
+          { label: '累計時長', show: priv.totalHours !== false, val: `${Number(p.total_hours || 0).toFixed(1)} 時` },
+          { label: '背單詞字數', show: priv.vocabWords !== false, val: `${p.vocab_words || 0} 字` }
+        ];
+
+        document.getElementById('fp-stats-grid').innerHTML = items.map(it => `
+          <div class="p-3 rounded-xl theme-soft">
+            <p class="text-[11px] theme-muted">${it.label}</p>
+            <p class="text-sm font-extrabold tabular-nums mt-0.5 ${it.show ? 'theme-accent-text' : 'theme-muted'}">${it.show ? it.val : '已隱藏'}</p>
+          </div>
+        `).join('');
+
+        const chatBtn = document.getElementById('fp-chat-btn');
+        const nudgeBtn = document.getElementById('fp-nudge-btn');
+        if (sbUser && p.user_id === sbUser.id) {
+          chatBtn.classList.add('hidden');
+          nudgeBtn.classList.add('hidden');
+        } else {
+          chatBtn.classList.remove('hidden');
+          nudgeBtn.classList.remove('hidden');
+          chatBtn.onclick = () => {
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+            openChatWithFriend(p.user_id);
+          };
+          nudgeBtn.onclick = () => sendNudgeToFriend(p.user_id, p.username);
+        }
+
+        loadGuestbookFor(p.user_id, 'fp-guestbook-list');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+        lucide.createIcons();
+      }
+
+      function renderCoFocusRoom(boardProfiles) {
+        const prof = ensureProfileObj();
+        const room = (prof.focusRoom || '').trim().toUpperCase();
+        const input = document.getElementById('cofocus-room-input');
+        const leaveBtn = document.getElementById('cofocus-leave-btn');
+        const activeBar = document.getElementById('cofocus-active-bar');
+        const listEl = document.getElementById('cofocus-members-list');
+
+        input.value = room;
+        if (!room) {
+          leaveBtn.classList.add('hidden');
+          activeBar.classList.add('hidden');
+          listEl.innerHTML = '<p class="text-xs theme-muted text-center py-4">加入或建立房間碼後，就能與好友同步專注學習</p>';
+          return;
+        }
+        leaveBtn.classList.remove('hidden');
+        activeBar.classList.remove('hidden');
+        document.getElementById('cofocus-room-label').textContent = room;
+        document.getElementById('cofocus-my-status').textContent = timerRunning ? '專注計時進行中' : '已在房間待命，準備開始專注';
+
+        const members = (boardProfiles || []).filter(p => (p.focus_room || '').toUpperCase() === room);
+        if (!members.length) {
+          listEl.innerHTML = '<p class="text-xs theme-muted text-center py-4">目前房間內尚無其他好友</p>';
+          return;
+        }
+        listEl.innerHTML = members.map(m => {
+          const isMe = sbUser && m.user_id === sbUser.id;
+          return `
+            <div class="p-3 rounded-xl theme-soft flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl theme-card bg-cover bg-center flex items-center justify-center shrink-0 overflow-hidden" style="${m.avatar_url ? `background-image:url(${m.avatar_url})` : ''}">
+                  ${m.avatar_url ? '' : '<i data-lucide="user" class="w-4 h-4 theme-muted"></i>'}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold truncate">${escapeHtml(m.username)} ${isMe ? '(我)' : ''}</p>
+                  <p class="text-[10px] theme-muted truncate">${m.is_focusing ? `正在專注${m.focus_subject ? ' · ' + escapeHtml(m.focus_subject) : ''}` : '休息中'}</p>
+                </div>
+              </div>
+              <span class="px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 ${m.is_focusing ? 'theme-accent-btn' : 'theme-card theme-muted'}">${m.is_focusing ? '專注中' : '待機'}</span>
+            </div>`;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      function renderIgNotesStrip() {
+        const strip = document.getElementById('chat-notes-strip');
+        if (!strip || !sbUser) return;
+        const prof = ensureProfileObj();
+        const me = cachedFriendProfiles.find(p => p.user_id === sbUser.id) || {
+          user_id: sbUser.id,
+          username: '我',
+          avatar_url: prof.avatar || '',
+          status_note: prof.statusNote || ''
+        };
+        const others = cachedFriendProfiles.filter(p => p.user_id !== sbUser.id && p.status_note);
+        const list = [me, ...others];
+        strip.innerHTML = list.map((p, idx) => {
+          const isMe = idx === 0;
+          const noteText = isMe ? (prof.statusNote || '寫便簽...') : p.status_note;
+          return `
+            <button type="button" ${isMe ? 'data-edit-mynote="1"' : `data-open-chat="${p.user_id}"`} class="flex flex-col items-center gap-1 w-16 shrink-0 cursor-pointer">
+              <div class="relative">
+                <div class="px-2 py-0.5 rounded-full text-[9px] font-semibold max-w-[68px] truncate mb-1 shadow-xs ${isMe && !prof.statusNote ? 'theme-soft theme-muted' : 'theme-accent-btn'}">${escapeHtml(noteText)}</div>
+                <div class="w-11 h-11 rounded-full mx-auto border-2 ${p.is_focusing ? 'border-[var(--accent)]' : 'border-[var(--border-color)]'} theme-soft bg-cover bg-center flex items-center justify-center overflow-hidden" style="${p.avatar_url ? `background-image:url(${p.avatar_url})` : ''}">
+                  ${p.avatar_url ? '' : '<i data-lucide="user" class="w-5 h-5 theme-muted"></i>'}
+                </div>
+              </div>
+              <span class="text-[10px] truncate w-full text-center ${isMe ? 'font-bold' : 'theme-muted'}">${isMe ? '我' : escapeHtml(p.username)}</span>
+            </button>`;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      async function renderChatThreadsList() {
+        const listEl = document.getElementById('chat-threads-list');
+        if (!listEl || !sbUser) return;
+        const q = (document.getElementById('chat-search-input')?.value || '').trim().toLowerCase();
+        const friends = cachedFriendProfiles.filter(p => p.user_id !== sbUser.id && (!q || (p.username || '').toLowerCase().includes(q)));
+        renderIgNotesStrip();
+
+        if (!friends.length) {
+          listEl.innerHTML = '<p class="text-center text-xs theme-muted py-6">尚無符合的好友，先去好友榜新增好友吧</p>';
+          return;
+        }
+
+        if (sbClient) {
+          try {
+            const { data: recentMsgs } = await sbClient
+              .from('study_nini_messages')
+              .select('*')
+              .or(`sender_id.eq.${sbUser.id},receiver_id.eq.${sbUser.id}`)
+              .order('created_at', { ascending: false })
+              .limit(120);
+            cachedLastMessages = {};
+            (recentMsgs || []).forEach(m => {
+              const peerId = m.sender_id === sbUser.id ? m.receiver_id : m.sender_id;
+              if (!cachedLastMessages[peerId]) cachedLastMessages[peerId] = m;
+            });
+          } catch {}
+        }
+
+        listEl.innerHTML = friends.map(f => {
+          const last = cachedLastMessages[f.user_id];
+          const preview = last
+            ? `${last.sender_id === sbUser.id ? '你: ' : ''}${last.content}`
+            : (f.is_focusing ? `正在專注${f.focus_subject ? ' · ' + f.focus_subject : ''}` : '點擊開始聊天');
+          const tm = last ? (last.created_at || '').slice(11, 16) : '';
+          return `
+            <button type="button" data-open-chat="${f.user_id}" class="w-full py-3 px-1 flex items-center justify-between gap-3 text-left cursor-pointer">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="relative shrink-0">
+                  <div class="w-12 h-12 rounded-full theme-soft bg-cover bg-center flex items-center justify-center overflow-hidden" style="${f.avatar_url ? `background-image:url(${f.avatar_url})` : ''}">
+                    ${f.avatar_url ? '' : '<i data-lucide="user" class="w-5 h-5 theme-muted"></i>'}
+                  </div>
+                  ${f.is_focusing ? '<span class="absolute right-0 bottom-0 w-3.5 h-3.5 rounded-full border-2 border-[var(--bg-card)] bg-emerald-400"></span>' : ''}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <p class="text-xs font-extrabold truncate">${escapeHtml(f.username)}</p>
+                    ${f.is_focusing ? '<span class="text-[9px] px-1.5 py-0.5 rounded-full theme-badge font-bold">專注中</span>' : ''}
+                  </div>
+                  <p class="text-[11px] theme-muted truncate mt-0.5">${escapeHtml(preview)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] theme-muted tabular-nums">${tm}</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 theme-muted"></i>
+              </div>
+            </button>`;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      function openChatWithFriend(friendId) {
+        activeChatFriendId = friendId;
+        switchFriendsSubTab('chat');
+        const peer = cachedFriendProfiles.find(p => p.user_id === friendId);
+        document.getElementById('chat-list-view').classList.add('hidden');
+        document.getElementById('chat-thread-view').classList.remove('hidden');
+        if (peer) {
+          document.getElementById('chat-peer-name').textContent = peer.username || 'Friend';
+          document.getElementById('chat-peer-status').textContent = peer.is_focusing
+            ? `正在專注${peer.focus_subject ? ' · ' + peer.focus_subject : ''}`
+            : (peer.status_note || `🔥 連續 ${peer.streak || 0} 天`);
+          const avEl = document.getElementById('chat-peer-avatar');
+          if (peer.avatar_url) {
+            avEl.style.backgroundImage = `url(${peer.avatar_url})`;
+            avEl.innerHTML = '';
+          } else {
+            avEl.style.backgroundImage = 'none';
+            avEl.innerHTML = '<i data-lucide="user" class="w-4 h-4 theme-muted"></i>';
+          }
+          document.getElementById('chat-nudge-btn').onclick = () => sendNudgeToFriend(peer.user_id, peer.username);
+          document.getElementById('chat-view-profile-btn').onclick = () => openFriendProfileModal(peer);
+        }
+        loadChatMessages();
+        lucide.createIcons();
+      }
+
+      async function loadChatMessages() {
+        const box = document.getElementById('chat-messages-box');
+        const friendId = activeChatFriendId;
+        if (!sbClient || !sbUser || !friendId) {
+          renderChatThreadsList();
+          return;
+        }
+        const peer = cachedFriendProfiles.find(p => p.user_id === friendId);
+        try {
+          const { data: msgs, error } = await sbClient
+            .from('study_nini_messages')
+            .select('*')
+            .or(`and(sender_id.eq.${sbUser.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${sbUser.id})`)
+            .order('created_at', { ascending: true })
+            .limit(80);
+          if (error) throw error;
+          if (!msgs || !msgs.length) {
+            box.innerHTML = '<p class="text-center text-xs theme-muted py-8">還沒有對話紀錄，打個招呼吧！</p>';
+            return;
+          }
+          box.innerHTML = msgs.map(m => {
+            const mine = m.sender_id === sbUser.id;
+            const tm = (m.created_at || '').slice(11, 16);
+            return `
+              <div class="flex items-end gap-1.5 ${mine ? 'justify-end' : 'justify-start'}">
+                ${!mine ? `<div class="w-6 h-6 rounded-full theme-card bg-cover bg-center shrink-0 overflow-hidden flex items-center justify-center" style="${peer && peer.avatar_url ? `background-image:url(${peer.avatar_url})` : ''}">${peer && peer.avatar_url ? '' : '<i data-lucide="user" class="w-3 h-3 theme-muted"></i>'}</div>` : ''}
+                <div class="flex flex-col ${mine ? 'items-end' : 'items-start'} max-w-[78%]">
+                  <div class="px-3 py-2 rounded-2xl text-xs leading-relaxed ${mine ? 'theme-accent-btn' : 'theme-card'}">${escapeHtml(m.content)}</div>
+                  <span class="text-[9px] theme-muted mt-0.5 px-1">${tm}</span>
+                </div>
+              </div>`;
+          }).join('');
+          box.scrollTop = box.scrollHeight;
+          lucide.createIcons();
+        } catch {
+          box.innerHTML = '<p class="text-center text-xs text-rose-400 py-8">請先在 Supabase 建立 study_nini_messages 資料表</p>';
+        }
+      }
+
+      function switchFriendsSubTab(sub) {
+        activeFriendsTab = sub;
+        document.querySelectorAll('.ftab-btn').forEach(b => {
+          const active = b.dataset.ftab === sub;
+          b.className = active
+            ? 'ftab-btn py-2 rounded-xl text-[11px] font-bold theme-accent-btn cursor-pointer'
+            : 'ftab-btn py-2 rounded-xl text-[11px] font-semibold theme-muted cursor-pointer';
+        });
+        document.querySelectorAll('.fpanel').forEach(p => p.classList.add('hidden'));
+        const target = document.getElementById('fpanel-' + sub);
+        if (target) target.classList.remove('hidden');
+        if (sub === 'profile') {
+          renderMyProfileTab();
+          if (sbUser) loadGuestbookFor(sbUser.id, 'my-guestbook-list', 'my-guestbook-count');
+        }
+        if (sub === 'chat') {
+          if (activeChatFriendId && !document.getElementById('chat-thread-view').classList.contains('hidden')) {
+            loadChatMessages();
+          } else {
+            document.getElementById('chat-list-view').classList.remove('hidden');
+            document.getElementById('chat-thread-view').classList.add('hidden');
+            renderChatThreadsList();
+          }
+        }
+      }
+
+      async function loadFriendsData() {
+        const needLogin = document.getElementById('friends-need-login');
+        const mainBody = document.getElementById('friends-main-body');
+        if (!sbClient || !sbUser) {
+          needLogin.classList.remove('hidden');
+          mainBody.classList.add('hidden');
+          return;
+        }
+        needLogin.classList.add('hidden');
+        mainBody.classList.remove('hidden');
+        myFriendCode = deriveFriendCode(sbUser.id);
+        document.getElementById('my-friend-code').textContent = myFriendCode;
+
+        await syncPublicProfile();
+
+        try {
+          const { data: ships, error: shipErr } = await sbClient
+            .from('study_nini_friendships')
+            .select('*')
+            .or(`user_id.eq.${sbUser.id},friend_id.eq.${sbUser.id}`);
+          if (shipErr) throw shipErr;
+
+          const pendingIn = (ships || []).filter(r => r.friend_id === sbUser.id && r.status === 'pending');
+          const accepted = (ships || []).filter(r => r.status === 'accepted');
+
+          const otherIds = [...new Set([
+            sbUser.id,
+            ...pendingIn.map(r => r.user_id),
+            ...accepted.map(r => r.user_id === sbUser.id ? r.friend_id : r.user_id)
+          ])];
+
+          const { data: profiles, error: profErr } = await sbClient
+            .from('study_nini_profiles')
+            .select('*')
+            .in('user_id', otherIds);
+          if (profErr) throw profErr;
+
+          const profMap = Object.fromEntries((profiles || []).map(p => [p.user_id, p]));
+
+          // Render Pending Requests
+          const reqWrap = document.getElementById('friend-requests-wrap');
+          const reqList = document.getElementById('friend-requests-list');
+          if (pendingIn.length) {
+            reqWrap.classList.remove('hidden');
+            reqList.innerHTML = pendingIn.map(r => {
+              const p = profMap[r.user_id] || { username: 'User', friend_code: '' };
+              return `
+                <div class="p-2.5 rounded-xl theme-soft flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold truncate">${escapeHtml(p.username)}</p>
+                    <p class="text-[10px] theme-muted tabular-nums">${escapeHtml(p.friend_code)}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-accept-req="${r.id}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold theme-accent-btn cursor-pointer">${t('btn_accept')}</button>
+                    <button type="button" data-decline-req="${r.id}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold theme-card cursor-pointer">${t('btn_decline')}</button>
+                  </div>
+                </div>`;
+            }).join('');
+          } else {
+            reqWrap.classList.add('hidden');
+          }
+
+          // Render Friends Leaderboard (including myself)
+          const boardIds = [sbUser.id, ...accepted.map(r => r.user_id === sbUser.id ? r.friend_id : r.user_id)];
+          const boardProfiles = [...new Set(boardIds)].map(id => profMap[id]).filter(Boolean)
+            .sort((a, b) => (b.today_mins || 0) - (a.today_mins || 0));
+          cachedFriendProfiles = boardProfiles;
+
+          document.getElementById('friends-count-badge').textContent = `${boardProfiles.length} 人`;
+          document.getElementById('friends-board-list').innerHTML = boardProfiles.map((p, idx) => {
+            const isMe = p.user_id === sbUser.id;
+            const priv = p.privacy_json || {};
+            const todayChecked = p.last_checkin_date === getTodayStr() && (p.today_mins || 0) > 0;
+            const streakTxt = priv.streak !== false ? `🔥 ${p.streak || 0}${t('unit_days')}` : '🔥 隱藏';
+            const hoursTxt = priv.totalHours !== false ? `累計 ${Number(p.total_hours || 0).toFixed(1)}h` : '累計 隱藏';
+            const todayTxt = priv.todayMins !== false ? `${p.today_mins || 0}m` : '隱藏';
+            return `
+              <div data-open-fp="${p.user_id}" class="p-3 rounded-xl theme-soft flex items-center justify-between gap-2 cursor-pointer ${isMe ? 'ring-1 ring-[var(--accent)]' : ''}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-6 h-6 rounded-lg ${idx === 0 ? 'theme-accent-btn' : 'theme-card'} flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0">${idx + 1}</span>
+                  <div class="w-8 h-8 rounded-xl theme-card bg-cover bg-center flex items-center justify-center shrink-0 overflow-hidden" style="${p.avatar_url ? `background-image:url(${p.avatar_url})` : ''}">
+                    ${p.avatar_url ? '' : '<i data-lucide="user" class="w-4 h-4 theme-muted"></i>'}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-xs font-extrabold truncate">${escapeHtml(p.username)} ${isMe ? '(我)' : ''} ${todayChecked ? '✅' : ''}</p>
+                    <p class="text-[10px] theme-muted truncate">${streakTxt} · ${hoursTxt}${p.is_focusing ? ' · 專注中' : ''}</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-sm font-extrabold tabular-nums theme-accent-text">${todayTxt}</p>
+                  <p class="text-[9px] theme-muted">今日</p>
+                </div>
+              </div>`;
+          }).join('');
+
+          renderCoFocusRoom(boardProfiles);
+          if (activeFriendsTab === 'chat') {
+            if (activeChatFriendId && !document.getElementById('chat-thread-view').classList.contains('hidden')) {
+              loadChatMessages();
+            } else {
+              renderChatThreadsList();
+            }
+          }
+          lucide.createIcons();
+        } catch (err) {
+          document.getElementById('friends-board-list').innerHTML = '<p class="text-xs text-rose-400 py-3 text-center">請先在 Supabase SQL Editor 執行好友資料表指令</p>';
+        }
+      }
+
+      document.querySelectorAll('.ftab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchFriendsSubTab(btn.dataset.ftab));
+      });
+      document.getElementById('friends-refresh-btn').addEventListener('click', () => {
+        loadFriendsData(); showToast('已更新好友資料');
+      });
+      document.getElementById('friends-go-login-btn').addEventListener('click', () => {
+        openAuthModal();
+      });
+      document.getElementById('copy-fcode-btn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(myFriendCode);
+          showToast('好友碼已複製：' + myFriendCode);
+        } catch { showToast('好友碼：' + myFriendCode); }
+      });
+
+      document.getElementById('friends-board-list').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-open-fp]');
+        if (!card) return;
+        const prof = cachedFriendProfiles.find(p => p.user_id === card.dataset.openFp);
+        if (prof) openFriendProfileModal(prof);
+      });
+
+      document.getElementById('close-fp-modal').addEventListener('click', () => {
+        const modal = document.getElementById('friend-profile-modal');
+        modal.classList.add('hidden'); modal.classList.remove('flex');
+      });
+
+      document.getElementById('add-friend-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = document.getElementById('friend-code-input').value.trim().toUpperCase();
+        if (!code || !sbClient || !sbUser) return;
+        if (code === myFriendCode) { showToast('不能加自己為好友'); return; }
+        try {
+          const { data: target, error: findErr } = await sbClient.from('study_nini_profiles').select('user_id, username').eq('friend_code', code).maybeSingle();
+          if (findErr) throw findErr;
+          if (!target) { showToast('找不到此好友碼，請確認對方已登入過'); return; }
+          const { data: existing } = await sbClient.from('study_nini_friendships').select('id').or(`and(user_id.eq.${sbUser.id},friend_id.eq.${target.user_id}),and(user_id.eq.${target.user_id},friend_id.eq.${sbUser.id})`);
+          if (existing && existing.length) { showToast('你們已經是好友或已發送過邀請'); return; }
+          const { error: insErr } = await sbClient.from('study_nini_friendships').insert({ user_id: sbUser.id, friend_id: target.user_id, status: 'pending' });
+          if (insErr) throw insErr;
+          document.getElementById('friend-code-input').value = '';
+          showToast(`已向 ${target.username} 發送好友邀請`);
+          loadFriendsData();
+        } catch { showToast('發送邀請失敗'); }
+      });
+
+      document.getElementById('friend-requests-list').addEventListener('click', async (e) => {
+        const acc = e.target.closest('[data-accept-req]');
+        if (acc && sbClient) { await sbClient.from('study_nini_friendships').update({ status: 'accepted' }).eq('id', acc.dataset.acceptReq); showToast('已成為學習好友！'); loadFriendsData(); return; }
+        const dec = e.target.closest('[data-decline-req]');
+        if (dec && sbClient) { await sbClient.from('study_nini_friendships').delete().eq('id', dec.dataset.declineReq); loadFriendsData(); }
+      });
+
+      // Co-Focus Room Actions
+      document.getElementById('cofocus-join-btn').addEventListener('click', async () => {
+        const room = document.getElementById('cofocus-room-input').value.trim().toUpperCase();
+        if (!room) { showToast('請輸入房間碼'); return; }
+        ensureProfileObj().focusRoom = room;
+        saveState();
+        await syncPublicProfile();
+        loadFriendsData();
+        showToast(`已加入自習室：${room}`);
+      });
+      document.getElementById('cofocus-leave-btn').addEventListener('click', async () => {
+        ensureProfileObj().focusRoom = '';
+        saveState();
+        await syncPublicProfile();
+        loadFriendsData();
+        showToast('已離開自習室');
+      });
+      document.getElementById('cofocus-start-timer-btn').addEventListener('click', async () => {
+        document.querySelector('.nav-tab-btn[data-tab="home"]').click();
+        if (!timerRunning) {
+          document.getElementById('timer-start-btn').click();
+        }
+        await syncPublicProfile();
+      });
+
+      // Instagram-style Friend DM List, Notes & Guestbook
+      document.getElementById('chat-search-input').addEventListener('input', () => renderChatThreadsList());
+      document.getElementById('chat-threads-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-open-chat]');
+        if (btn) openChatWithFriend(btn.dataset.openChat);
+      });
+      function toggleMyNoteEditor() {
+        const form = document.getElementById('my-note-form');
+        const input = document.getElementById('my-note-input');
+        form.classList.toggle('hidden');
+        if (!form.classList.contains('hidden')) {
+          input.value = ensureProfileObj().statusNote || '';
+          input.focus();
+        }
+      }
+      document.getElementById('chat-notes-strip').addEventListener('click', (e) => {
+        const meBtn = e.target.closest('[data-edit-mynote]');
+        if (meBtn) { toggleMyNoteEditor(); return; }
+        const chatBtn = e.target.closest('[data-open-chat]');
+        if (chatBtn) openChatWithFriend(chatBtn.dataset.openChat);
+      });
+      document.getElementById('edit-my-note-btn').addEventListener('click', toggleMyNoteEditor);
+      document.getElementById('my-note-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        ensureProfileObj().statusNote = document.getElementById('my-note-input').value.trim().slice(0, 20);
+        document.getElementById('my-note-form').classList.add('hidden');
+        saveState();
+        await syncPublicProfile();
+        renderChatThreadsList();
+        showToast('學習便簽已更新');
+      });
+      document.getElementById('chat-back-btn').addEventListener('click', () => {
+        document.getElementById('chat-thread-view').classList.add('hidden');
+        document.getElementById('chat-list-view').classList.remove('hidden');
+        renderChatThreadsList();
+      });
+      document.getElementById('chat-thread-view').addEventListener('click', async (e) => {
+        const qBtn = e.target.closest('[data-quick-msg]');
+        if (!qBtn || !activeChatFriendId || !sbClient || !sbUser) return;
+        const content = qBtn.dataset.quickMsg;
+        try {
+          await sbClient.from('study_nini_messages').insert({ sender_id: sbUser.id, receiver_id: activeChatFriendId, content });
+          loadChatMessages();
+        } catch {}
+      });
+      document.getElementById('chat-send-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chat-message-input');
+        const content = input.value.trim();
+        const receiverId = activeChatFriendId;
+        if (!content || !receiverId || !sbClient || !sbUser) return;
+        try {
+          const { error } = await sbClient.from('study_nini_messages').insert({ sender_id: sbUser.id, receiver_id: receiverId, content });
+          if (error) throw error;
+          input.value = '';
+          loadChatMessages();
+        } catch { showToast('傳送失敗，請確認已建立訊息資料表'); }
+      });
+
+      document.getElementById('fp-guestbook-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('fp-guestbook-input');
+        const content = input.value.trim();
+        if (!content || !activeProfileModalUserId || !sbClient || !sbUser) return;
+        const uname = (sbUser.user_metadata && sbUser.user_metadata.username) || sbUser.email.split('@')[0];
+        const prof = ensureProfileObj();
+        try {
+          const { error } = await sbClient.from('study_nini_guestbook').insert({
+            profile_user_id: activeProfileModalUserId,
+            author_id: sbUser.id,
+            author_name: uname,
+            author_avatar: prof.avatar || '',
+            content
+          });
+          if (error) throw error;
+          input.value = '';
+          loadGuestbookFor(activeProfileModalUserId, 'fp-guestbook-list');
+          showToast('已留下主頁留言！');
+        } catch {
+          showToast('留言失敗，請確認已建立 study_nini_guestbook 資料表');
+        }
+      });
+
+      // My Profile Customization (Avatar, Cover, Bio, Privacy)
+      document.getElementById('my-avatar-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        ensureProfileObj().avatar = await compressImageFile(file, 200, 0.8);
+        saveState();
+        renderMyProfileTab();
+        showToast('頭像已更新，記得儲存主頁設定');
+      });
+      document.getElementById('my-cover-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        ensureProfileObj().cover = await compressImageFile(file, 900, 0.78);
+        saveState();
+        renderMyProfileTab();
+        showToast('背景圖已更新，記得儲存主頁設定');
+      });
+      document.getElementById('save-my-profile-btn').addEventListener('click', async () => {
+        const prof = ensureProfileObj();
+        const newName = document.getElementById('my-profile-name-input').value.trim();
+        prof.bio = document.getElementById('my-profile-bio-input').value.trim();
+        prof.privacy = {
+          streak: document.getElementById('priv-streak').checked,
+          totalDays: document.getElementById('priv-total-days').checked,
+          todayMins: document.getElementById('priv-today-mins').checked,
+          totalHours: document.getElementById('priv-total-hours').checked,
+          vocabWords: document.getElementById('priv-vocab-words').checked
+        };
+        saveState();
+        if (sbClient && sbUser && newName) {
+          try { await sbClient.auth.updateUser({ data: { username: newName } }); } catch {}
+        }
+        await syncPublicProfile();
+        showToast('個人主頁設定已儲存並同步');
+      });
+
       renderAll();
       updatePresetButtons();
       updateTimerDisplay();
+      restoreActiveTimer();
       initSupabase();
     })();
   </script>
